@@ -48,7 +48,7 @@ The code natively covers:
 
 ## Why this code exists
 
-Late-time cosmic acceleration is well fit by $\Lambda$CDM, but $\Lambda$ remains theoretically uncomfortable, and recent DESI results show a mild ($2.5\sigma$–$3.9\sigma$) preference for dynamical dark energy over a true constant. This has motivated a wide range of alternative MG and DE models.
+Late-time cosmic acceleration is well fit by $\Lambda$CDM, but $\Lambda$ remains theoretically uncomfortable, and recent DESI results show a mild ($2.5\sigma-3.9\sigma$) preference for dynamical dark energy over a true constant. This has motivated a wide range of alternative MG and DE models.
 
 The trouble is that **DE and MG are degenerate at the level of background expansion** — both can reproduce an identical $H(a)$. The only way to break this degeneracy is to probe the **non-linear growth of structure**, where MG models leave a distinct fingerprint (a scale-dependent fifth force) that pure background-altering DE does not. Linear Einstein-Boltzmann solvers (`eft-camb`, `hi-class`) handle the EFT of Dark Energy (EFTofDE) well on linear scales, but Stage-IV surveys (DESI, Euclid, LSST) demand precise non-linear predictions, which requires N-body simulation.
 
