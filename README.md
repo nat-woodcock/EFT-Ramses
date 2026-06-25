@@ -89,17 +89,17 @@ The GCG's defining feature is a cubic derivative self-interaction (the $G_3 \Box
 Directly testing the GCG against data means testing arbitrary functions $K(\phi,X)$ and $G_3(\phi,X)$ — intractable in general. The EFTofDE solves this by re-expressing the theory in **unitary gauge**, where the scalar field perturbation is absorbed into the time slicing, and writing the most general action consistent with the residual time-dependent spatial diffeomorphism symmetry:
 
 $$
-S_{\rm EFT} = \int d^4x \sqrt{-g}\left[\frac{M_*^2}{2}f(t) R - \Lambda(t) - c(t)\,g^{00} + \frac{M_2^4(t)}{2}(\delta g^{00})^2 - \frac{\bar M_1^3(t)}{2}\,\delta g^{00}\,\delta K - \frac{\bar M_2^2(t)}{2}(\delta K)^2 + \dots\right],
+S_{\rm EFT} = \int d^4x \sqrt{-g}\left[\frac{M_*^2}{2}f(t) R - \Lambda(t) - c(t)\,g^{00} + \frac{M_2^4(t)}{2}(\delta g^{00})^2 - \frac{\bar{M}_1^3(t)}{2}\,\delta g^{00}\,\delta K - \frac{\bar{M}_2^2(t)}{2}(\delta K)^2 + \dots\right],
 $$
 
-where $\delta g^{00}$ is the perturbed time-time metric component and $\delta K$ is the trace of the perturbed extrinsic curvature. All model-dependence is now carried by the free **EFT functions** $\{f(t), \Lambda(t), c(t), M_2^4(t), \bar M_1^3(t), \bar M_2^2(t), \dots\}$, related to the Horndeski functions by
+where $\delta g^{00}$ is the perturbed time-time metric component and $\delta K$ is the trace of the perturbed extrinsic curvature. All model-dependence is now carried by the free **EFT functions** $\{f(t), \Lambda(t), c(t), M_2^4(t), \bar{M}_1^3(t), \bar{M}_2^2(t), \dots\}$, related to the Horndeski functions by
 
 $$
 f(t) = G_4(\phi), \qquad \Lambda(t) = \dot\phi^2 G_{3X}(3H\dot\phi + \ddot\phi) - K_X \dot\phi^2 - K,
 $$
 
 $$
-c(t) = \dot\phi^2 G_{3X}(3H\dot\phi - \ddot\phi) + \dot\phi^2 G_{3\phi} - K_X\dot\phi^2, \qquad \bar M_1^3(t) = -2\dot\phi^3 G_{3X}.
+c(t) = \dot\phi^2 G_{3X}(3H\dot\phi - \ddot\phi) + \dot\phi^2 G_{3\phi} - K_X\dot\phi^2, \qquad \bar{M}_1^3(t) = -2\dot\phi^3 G_{3X}.
 $$
 
 A key strength of this framework is that it **decouples the background expansion history from the evolution of perturbations** — the background can mimic $\Lambda$CDM or any dynamical DE model, while deviations from GR enter only through the time-dependent perturbation coefficients.
@@ -109,7 +109,7 @@ A key strength of this framework is that it **decouples the background expansion
 Rather than working directly with the EFT functions, it's conventional to define four dimensionless, time-dependent functions (Bellini & Sawicki 2014):
 
 $$
-\alpha_{\rm K} \equiv \frac{2c + 4M_2^4}{M^2 H^2}, \qquad \alpha_{\rm B} \equiv \frac{M_*^2\dot f - \bar M_1^3}{2M^2 H}, \qquad \alpha_{\rm M} \equiv \frac{M_*^2\dot f + 2(\bar M_2^2)^{\textstyle\cdot}}{M^2 H}, \qquad \alpha_{\rm T} \equiv -\frac{2\bar M_2^2}{M^2},
+\alpha_{\rm K} \equiv \frac{2c + 4M_2^4}{M^2 H^2}, \qquad \alpha_{\rm B} \equiv \frac{M_*^2\dot{f} - \bar{M}_1^3}{2M^2 H}, \qquad \alpha_{\rm M} \equiv \frac{M_*^2\dot{f} + 2\,\frac{d}{dt}(\bar{M}_2^2)}{M^2 H}, \qquad \alpha_{\rm T} \equiv -\frac{2\bar{M}_2^2}{M^2},
 $$
 
 where $M$ is the (time-dependent) effective Planck mass. Physically:
