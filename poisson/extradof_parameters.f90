@@ -36,7 +36,8 @@ module extradof_parameters
   ! 2026-11-16: telescoping finite-volume discretisation of the master Vainshtein equation (chi / isf = 1 only):
   ! 27-point div_h grad_h, Pi_c (fv_ma_extradof.f90) in place of the 7-point Laplacian and 3/4-point tr(Hbar^2),
   ! GS divisor -1.5, on the fine and the coarse MG levels; fifth force from the vertex-averaged gradient.
-  ! Uniform grid only (no AMR) for now. Default: the standard scheme.
+  ! With AMR: as the standard scheme, the two outer layers of a refined patch keep interpolated values (not updated);
+  ! the force there uses the interpolated 5-point gradient. Default: the standard scheme.
   logical  :: fv_vainshtein=.false.
 
 end module extradof_parameters

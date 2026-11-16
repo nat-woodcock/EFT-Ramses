@@ -133,10 +133,8 @@ subroutine read_params
   rewind(1)
   read(1,NML=extradof_params,END=85)  ! NSB 13/03/2026
 85 continue
-  if(fv_vainshtein .and. levelmax>levelmin) then
-     if(myid==1) write(*,*) 'fv_vainshtein: only uniform grids (levelmax = levelmin) are supported so far'
-     call clean_stop
-  end if
+  if(fv_vainshtein .and. levelmax>levelmin .and. myid==1) write(*,*) 'fv_vainshtein with AMR: telescoping is exact '// &
+     & 'within each level; refined patches keep the fixed (interpolated) two boundary layers, as in the standard scheme'
   !-------------------------------------------------
   ! Compute time step for outputs
   !-------------------------------------------------

@@ -45,11 +45,10 @@ subroutine sf_grad_fine_extradof(ilevel,icount)
         ind_grid(i)=active(ilevel)%igrid(igrid+i-1)
      end do
 
-     if(fv_vainshtein) then
-        call gradient_extradof_fv(ind_grid,ngrid,ilevel)   ! vertex-averaged gradient (hourglass-free)
-     else
-        call gradient_extradof(ind_grid,ngrid,ilevel,icount)
-     end if
+     call gradient_extradof(ind_grid,ngrid,ilevel,icount)
+     ! fv_vainshtein: overwrite with the vertex-averaged gradient where the full 3x3x3 block is at this level and
+     ! not in the boundary layers (same test as the solver); boundary layers keep the interpolated 5-point gradient
+     if(fv_vainshtein) call gradient_extradof_fv(ind_grid,ngrid,ilevel)
   end do
 
   do idim=1,ndim
@@ -196,7 +195,8 @@ end subroutine gradient_extradof
 !###########################################################
 ! 2026-11-16, fv_vainshtein: cell-centred gradient of sf as the average of the 8 vertex gradients of the cell,
 ! g_a = D_a A_b A_c sf (fv_vertex_avg_grad), with the sign convention of gradient_extradof (sf_grad = -grad sf).
-! Needs the full 3x3x3 block at the same level (uniform grid; AMR is refused in read_params).
+! Only cells whose full 3x3x3 block is at this level and unflagged (the solver's bdy test) are overwritten; the
+! others keep the interpolated 5-point gradient of gradient_extradof (AMR boundary layers).
 !###########################################################
 subroutine gradient_extradof_fv(ind_grid,ngrid,ilevel)
   use amr_commons
@@ -210,6 +210,7 @@ subroutine gradient_extradof_fv(ind_grid,ngrid,ilevel)
   integer,dimension(1:nvector,1:twotondim),save :: nbors_grids
   real(dp) :: dx, v(27), g(3)
   integer :: ind, i, j, idim
+  logical :: bdy
   dx = 0.5D0**ilevel
   do ind=1,twotondim
      do i=1,ngrid
@@ -217,6 +218,12 @@ subroutine gradient_extradof_fv(ind_grid,ngrid,ilevel)
      end do
      call get3cubefather(icell,nbors_cells,nbors_grids,ngrid,ilevel)
      do i=1,ngrid
+        if(flag2(icell(i))/ngridmax.ne.0) cycle
+        bdy = .false.
+        do j=1,27
+           if(flag2(nbors_cells(i,j))/ngridmax.ne.0) bdy = .true.
+        end do
+        if(bdy) cycle
         do j=1,27
            v(j) = sf(nbors_cells(i,j))
         end do

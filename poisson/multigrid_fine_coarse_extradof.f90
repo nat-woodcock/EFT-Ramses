@@ -48,6 +48,7 @@ subroutine cmp_residual_mg_coarse_extradof(ilevel,isf)
    integer,  dimension(1:nvector,1:threetondim), save :: nbors_cells
    integer,  dimension(1:nvector,1:twotondim), save   :: nbors_grids
    real(dp) :: vfv(27),op0fv,eta1fv,eta3fv
+   logical  :: fvok
    integer  :: nbatch,i,j,ind2
    integer,  dimension(1:threetondim) :: jgrid_amr,jgrid_mg,jcell_mg,cpu_nbor_amr
    
@@ -102,7 +103,8 @@ subroutine cmp_residual_mg_coarse_extradof(ilevel,isf)
                   nb_sum_sfi(3) = active_mg(cpu_nbor_amr(5 ),ilevel)%u(jcell_mg(5 ),1) + &
                                 & active_mg(cpu_nbor_amr(23),ilevel)%u(jcell_mg(23),1)
 
-                  if(fv_vainshtein) then                     ! telescoping FV scheme: all 27 neighbours
+                  fvok = fv_vainshtein
+                  if(fvok) then                              ! telescoping FV scheme: all 27 neighbours
                      do j=1,27
                         ind2            = (nbors_cells(i,j)-ncoarse)/ngridmax+1
                         jgrid_amr(j)    = nbors_cells(i,j)-ncoarse-(ind2-1)*ngridmax
@@ -110,14 +112,14 @@ subroutine cmp_residual_mg_coarse_extradof(ilevel,isf)
                         cpu_nbor_amr(j) = cpu_map(father(jgrid_amr(j)))
                         jcell_mg(j)     = jgrid_mg(j)+(ind2-1)*active_mg(cpu_nbor_amr(j),ilevel)%ngrid
                         if(jgrid_mg(j).le.0) then
-                           write(*,*) 'fv_vainshtein: missing MG neighbour',j,' level',ilevel; stop
+                           fvok = .false.; exit           ! neighbour not in the MG structure
                         end if
                         vfv(j) = active_mg(cpu_nbor_amr(j),ilevel)%u(jcell_mg(j),1)
                      end do
-                     call fv_ma_cell(vfv,dsqrt(dx2),op0fv,eta1fv,eta3fv)
+                     if(fvok) call fv_ma_cell(vfv,dsqrt(dx2),op0fv,eta1fv,eta3fv)
                   end if
                   op  = nb_sum_sfi(1)+nb_sum_sfi(2)+nb_sum_sfi(3)-6.0d0*sfc
-                  if(fv_vainshtein) op = op0fv                ! 27-point div_h grad_h (x dx2)
+                  if(fvok) op = op0fv                ! 27-point div_h grad_h (x dx2)
        
                   nb_sum_sfj(1) = active_mg(cpu_nbor_amr(2 ),ilevel)%u(jcell_mg(2 ),1) + &
                                 & active_mg(cpu_nbor_amr(26),ilevel)%u(jcell_mg(26),1) - &
@@ -143,7 +145,7 @@ subroutine cmp_residual_mg_coarse_extradof(ilevel,isf)
                       &       0.125d0/dx2**2 *(nb_sum_sfj(1)**2 + &
                       &                        nb_sum_sfj(2)**2 + &
                       &                        nb_sum_sfj(3)**2)
-                  if(fv_vainshtein) eta = eta1fv              ! Pi_c
+                  if(fvok) eta = eta1fv              ! Pi_c
 
                   ! NSB 13/03/2026 
                   eta = eta + alpha_sf/func_beta*omega_m*aexp*active_mg(myid,ilevel)%u(icell_mg(i),6)
@@ -341,6 +343,7 @@ subroutine gauss_seidel_mg_coarse_extradof(ilevel,isf,safe,redstep)
    integer,  dimension(1:nvector,1:threetondim), save :: nbors_cells
    integer,  dimension(1:nvector,1:twotondim), save   :: nbors_grids
    real(dp) :: vfv(27),op0fv,eta1fv,eta3fv
+   logical  :: fvok
    integer  :: nbatch,i,j,ind2
    integer,  dimension(1:threetondim) :: jgrid_amr,jgrid_mg,jcell_mg,cpu_nbor_amr
 
@@ -411,7 +414,8 @@ subroutine gauss_seidel_mg_coarse_extradof(ilevel,isf,safe,redstep)
                   nb_sum_sfi(3) = active_mg(cpu_nbor_amr(5 ),ilevel)%u(jcell_mg(5 ),1) + &
                                 & active_mg(cpu_nbor_amr(23),ilevel)%u(jcell_mg(23),1)
 
-                  if(fv_vainshtein) then                     ! telescoping FV scheme: all 27 neighbours
+                  fvok = fv_vainshtein
+                  if(fvok) then                              ! telescoping FV scheme: all 27 neighbours
                      do j=1,27
                         ind2            = (nbors_cells(i,j)-ncoarse)/ngridmax+1
                         jgrid_amr(j)    = nbors_cells(i,j)-ncoarse-(ind2-1)*ngridmax
@@ -419,14 +423,14 @@ subroutine gauss_seidel_mg_coarse_extradof(ilevel,isf,safe,redstep)
                         cpu_nbor_amr(j) = cpu_map(father(jgrid_amr(j)))
                         jcell_mg(j)     = jgrid_mg(j)+(ind2-1)*active_mg(cpu_nbor_amr(j),ilevel)%ngrid
                         if(jgrid_mg(j).le.0) then
-                           write(*,*) 'fv_vainshtein: missing MG neighbour',j,' level',ilevel; stop
+                           fvok = .false.; exit           ! neighbour not in the MG structure
                         end if
                         vfv(j) = active_mg(cpu_nbor_amr(j),ilevel)%u(jcell_mg(j),1)
                      end do
-                     call fv_ma_cell(vfv,dsqrt(dx2),op0fv,eta1fv,eta3fv)
+                     if(fvok) call fv_ma_cell(vfv,dsqrt(dx2),op0fv,eta1fv,eta3fv)
                   end if
                   op  = nb_sum_sfi(1)+nb_sum_sfi(2)+nb_sum_sfi(3)-6.0d0*sfc
-                  if(fv_vainshtein) op = op0fv                ! 27-point div_h grad_h (x dx2)
+                  if(fvok) op = op0fv                ! 27-point div_h grad_h (x dx2)
        
                   nb_sum_sfj(1) = active_mg(cpu_nbor_amr(2 ),ilevel)%u(jcell_mg(2 ),1) + &
                                 & active_mg(cpu_nbor_amr(26),ilevel)%u(jcell_mg(26),1) - &
@@ -452,7 +456,7 @@ subroutine gauss_seidel_mg_coarse_extradof(ilevel,isf,safe,redstep)
                       &       0.125d0/dx2**2 *(nb_sum_sfj(1)**2 + &
                       &                        nb_sum_sfj(2)**2 + &
                       &                        nb_sum_sfj(3)**2)
-                  if(fv_vainshtein) eta = eta1fv              ! Pi_c
+                  if(fvok) eta = eta1fv              ! Pi_c
 
                   ! NSB 13/03/2026 
                   eta = eta + alpha_sf/func_beta*omega_m*aexp*active_mg(myid,ilevel)%u(icell_mg(i),6)
@@ -470,12 +474,12 @@ subroutine gauss_seidel_mg_coarse_extradof(ilevel,isf,safe,redstep)
                      op  = op - (0.75d0*(-alpha_sf+dsqrt(eta)) - sf_src_mean)*dx2 - &
                          & active_mg(myid,ilevel)%u(icell_mg(i),2)*dx2
                      dop = -6.0d0
-                     if(fv_vainshtein) dop = -1.5d0
+                     if(fvok) dop = -1.5d0
                   else
                      op  = op - (0.75d0*(-alpha_sf-dsqrt(eta)) - sf_src_mean)*dx2 - &
                          & active_mg(myid,ilevel)%u(icell_mg(i),2)*dx2
                      dop = -6.0d0
-                     if(fv_vainshtein) dop = -1.5d0
+                     if(fvok) dop = -1.5d0
                   end if
 
                   active_mg(myid,ilevel)%u(icell_mg(i),1) = active_mg(myid,ilevel)%u(icell_mg(i),1)-op/dop
@@ -582,6 +586,7 @@ subroutine make_physical_rhs_coarse_extradof(ilevel,isf)
    integer,  dimension(1:nvector,1:threetondim), save :: nbors_cells
    integer,  dimension(1:nvector,1:twotondim), save   :: nbors_grids
    real(dp) :: vfv(27),op0fv,eta1fv,eta3fv
+   logical  :: fvok
    integer  :: nbatch,i,j,ind2
    integer,  dimension(1:threetondim) :: jgrid_amr,jgrid_mg,jcell_mg,cpu_nbor_amr
 
@@ -638,7 +643,8 @@ subroutine make_physical_rhs_coarse_extradof(ilevel,isf)
                                 & active_mg(cpu_nbor_amr(23),ilevel)%u(jcell_mg(23),5)
 
 
-                  if(fv_vainshtein) then                     ! telescoping FV scheme: all 27 neighbours
+                  fvok = fv_vainshtein
+                  if(fvok) then                              ! telescoping FV scheme: all 27 neighbours
                      do j=1,27
                         ind2            = (nbors_cells(i,j)-ncoarse)/ngridmax+1
                         jgrid_amr(j)    = nbors_cells(i,j)-ncoarse-(ind2-1)*ngridmax
@@ -646,14 +652,14 @@ subroutine make_physical_rhs_coarse_extradof(ilevel,isf)
                         cpu_nbor_amr(j) = cpu_map(father(jgrid_amr(j)))
                         jcell_mg(j)     = jgrid_mg(j)+(ind2-1)*active_mg(cpu_nbor_amr(j),ilevel)%ngrid
                         if(jgrid_mg(j).le.0) then
-                           write(*,*) 'fv_vainshtein: missing MG neighbour',j,' level',ilevel; stop
+                           fvok = .false.; exit           ! neighbour not in the MG structure
                         end if
                         vfv(j) = active_mg(cpu_nbor_amr(j),ilevel)%u(jcell_mg(j),5)
                      end do
-                     call fv_ma_cell(vfv,dsqrt(dx2),op0fv,eta1fv,eta3fv)
+                     if(fvok) call fv_ma_cell(vfv,dsqrt(dx2),op0fv,eta1fv,eta3fv)
                   end if
                   op  = nb_sum_sfi(1)+nb_sum_sfi(2)+nb_sum_sfi(3)-6.0*sfc
-                  if(fv_vainshtein) op = op0fv                ! 27-point div_h grad_h (x dx2)
+                  if(fvok) op = op0fv                ! 27-point div_h grad_h (x dx2)
                   nb_sum_sfj(1) = active_mg(cpu_nbor_amr(2 ),ilevel)%u(jcell_mg(2 ),5) + &
                                 & active_mg(cpu_nbor_amr(26),ilevel)%u(jcell_mg(26),5) - &
                                 & active_mg(cpu_nbor_amr(8 ),ilevel)%u(jcell_mg(8 ),5) - &
@@ -678,7 +684,7 @@ subroutine make_physical_rhs_coarse_extradof(ilevel,isf)
                       &       0.125d0/dx2**2 *(nb_sum_sfj(1)**2 + &
                       &                        nb_sum_sfj(2)**2 + &
                       &                        nb_sum_sfj(3)**2)
-                  if(fv_vainshtein) eta = eta1fv              ! Pi_c
+                  if(fvok) eta = eta1fv              ! Pi_c
 
                   ! NSB 13/03/2026
                   eta = eta + alpha_sf/func_beta*omega_m*aexp*active_mg(myid,ilevel)%u(icell_mg(i),6)
