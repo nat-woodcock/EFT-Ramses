@@ -45,7 +45,11 @@ subroutine sf_grad_fine_extradof(ilevel,icount)
         ind_grid(i)=active(ilevel)%igrid(igrid+i-1)
      end do
 
-     call gradient_extradof(ind_grid,ngrid,ilevel,icount)
+     if(fv_vainshtein) then
+        call gradient_extradof_fv(ind_grid,ngrid,ilevel)   ! vertex-averaged gradient (hourglass-free)
+     else
+        call gradient_extradof(ind_grid,ngrid,ilevel,icount)
+     end if
   end do
 
   do idim=1,ndim
@@ -188,3 +192,38 @@ subroutine gradient_extradof(ind_grid,ngrid,ilevel,icount)
   end do
 
 end subroutine gradient_extradof
+
+!###########################################################
+! 2026-11-16, fv_vainshtein: cell-centred gradient of sf as the average of the 8 vertex gradients of the cell,
+! g_a = D_a A_b A_c sf (fv_vertex_avg_grad), with the sign convention of gradient_extradof (sf_grad = -grad sf).
+! Needs the full 3x3x3 block at the same level (uniform grid; AMR is refused in read_params).
+!###########################################################
+subroutine gradient_extradof_fv(ind_grid,ngrid,ilevel)
+  use amr_commons
+  use extradof_commons
+  use fv_ma_extradof
+  implicit none
+  integer :: ngrid,ilevel
+  integer,dimension(1:nvector) :: ind_grid
+  integer,dimension(1:nvector),save :: icell
+  integer,dimension(1:nvector,1:threetondim),save :: nbors_cells
+  integer,dimension(1:nvector,1:twotondim),save :: nbors_grids
+  real(dp) :: dx, v(27), g(3)
+  integer :: ind, i, j, idim
+  dx = 0.5D0**ilevel
+  do ind=1,twotondim
+     do i=1,ngrid
+        icell(i) = ncoarse+(ind-1)*ngridmax+ind_grid(i)
+     end do
+     call get3cubefather(icell,nbors_cells,nbors_grids,ngrid,ilevel)
+     do i=1,ngrid
+        do j=1,27
+           v(j) = sf(nbors_cells(i,j))
+        end do
+        call fv_vertex_avg_grad(v,dx,g)
+        do idim=1,ndim
+           sf_grad(icell(i),idim) = -g(idim)
+        end do
+     end do
+  end do
+end subroutine gradient_extradof_fv

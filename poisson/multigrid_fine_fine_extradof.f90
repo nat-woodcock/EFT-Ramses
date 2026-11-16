@@ -29,6 +29,7 @@ subroutine cmp_residual_mg_fine_extradof(ilevel,isf)
    use poisson_commons
    use extradof_commons
    use extradof_parameters
+   use fv_ma_extradof
 
    implicit none
 
@@ -50,6 +51,7 @@ subroutine cmp_residual_mg_fine_extradof(ilevel,isf)
    integer,  dimension(1:nvector), save               :: igrid_amr,icell_amr
    integer,  dimension(1:nvector,1:threetondim), save :: nbors_cells
    integer,  dimension(1:nvector,1:twotondim), save   :: nbors_grids
+   real(dp) :: vfv(27),op0fv,eta1fv,eta3fv
    integer  :: nbatch,i,jnbor
    logical  :: bdy
 
@@ -103,6 +105,13 @@ subroutine cmp_residual_mg_fine_extradof(ilevel,isf)
                         &     0.125d0/dx2**2*nb_sum_sfij(1)*       nb_sum_sfij(1)                                + &
                         &     0.125d0/dx2**2*nb_sum_sfij(2)*       nb_sum_sfij(2)                                + &
                         &     0.125d0/dx2**2*nb_sum_sfij(3)*       nb_sum_sfij(3)
+                  if(fv_vainshtein) then                     ! telescoping FV scheme
+                     do jnbor=1,27
+                        vfv(jnbor) = sf(nbors_cells(i,jnbor))
+                     end do
+                     call fv_ma_cell(vfv,dx,op0fv,eta1fv,eta3fv)
+                     eta = eta1fv                            ! Pi_c in place of tr(Hbar^2)
+                  end if
 
                   ! NSB 13/03/2026
                   eta = eta + alpha_sf/func_beta*omega_m*aexp*(rho(icell_amr(i))-rho_tot)
@@ -119,6 +128,7 @@ subroutine cmp_residual_mg_fine_extradof(ilevel,isf)
                   end if
                     
                   op = nb_sum_sfi(1)+nb_sum_sfi(2)+nb_sum_sfi(3) - 6.0d0*sfc
+                  if(fv_vainshtein) op = op0fv                ! 27-point div_h grad_h (x dx2)
 
                   if(alpha_sf>=0.0d0) then
                      op = op-(0.75d0*(-alpha_sf+dsqrt(eta))-sf_src_mean)*dx2
@@ -359,6 +369,7 @@ subroutine gauss_seidel_mg_fine_extradof(ilevel,isf,redstep)
    use poisson_commons
    use extradof_commons
    use extradof_parameters
+   use fv_ma_extradof
    implicit none
    integer, intent(in) :: ilevel,isf
    logical, intent(in) :: redstep
@@ -388,6 +399,7 @@ subroutine gauss_seidel_mg_fine_extradof(ilevel,isf,redstep)
    integer,  dimension(1:nvector), save               :: igrid_amr,icell_amr
    integer,  dimension(1:nvector,1:threetondim), save :: nbors_cells
    integer,  dimension(1:nvector,1:twotondim), save   :: nbors_grids
+   real(dp) :: vfv(27),op0fv,eta1fv,eta3fv
    integer  :: nbatch,i,j,jnbor
    logical  :: bdy
    real(dp) :: sf0,sor
@@ -455,6 +467,13 @@ subroutine gauss_seidel_mg_fine_extradof(ilevel,isf,redstep)
                         &     0.125d0/dx2**2*nb_sum_sfij(1)*       nb_sum_sfij(1)                                + &
                         &     0.125d0/dx2**2*nb_sum_sfij(2)*       nb_sum_sfij(2)                                + &
                         &     0.125d0/dx2**2*nb_sum_sfij(3)*       nb_sum_sfij(3)
+                  if(fv_vainshtein) then                     ! telescoping FV scheme
+                     do jnbor=1,27
+                        vfv(jnbor) = sf(nbors_cells(i,jnbor))
+                     end do
+                     call fv_ma_cell(vfv,dx,op0fv,eta1fv,eta3fv)
+                     eta = eta1fv                            ! Pi_c in place of tr(Hbar^2)
+                  end if
 
                   ! NSB 13/03/2026 
                   eta = eta + alpha_sf/func_beta*omega_m*aexp*(rho(icell_amr(i))-rho_tot)
@@ -471,7 +490,9 @@ subroutine gauss_seidel_mg_fine_extradof(ilevel,isf,redstep)
                   end if
 
                   dop = -6.0d0
+                  if(fv_vainshtein) dop = -1.5d0              ! its central weight
                   op = nb_sum_sfi(1) + nb_sum_sfi(2) + nb_sum_sfi(3) - 6.0d0*sfc
+                  if(fv_vainshtein) op = op0fv                ! 27-point div_h grad_h (x dx2)
 
                   if(alpha_sf>=0.0d0) then
                      sf_src(icell_amr(i)) = 0.75d0*(-alpha_sf+dsqrt(eta))

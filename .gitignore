@@ -48,3 +48,9 @@ Thumbs.db
 *.mov
 *.wmv
 
+bin_fv/*.o
+bin_fv/*.mod
+bin_fv/ramses3d
+bin_fv/make.log
+tests_fv/drv
+tests_fv/*.mod
