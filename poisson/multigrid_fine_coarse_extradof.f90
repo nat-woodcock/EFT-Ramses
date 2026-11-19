@@ -482,6 +482,7 @@ subroutine gauss_seidel_mg_coarse_extradof(ilevel,isf,safe,redstep)
                      if(fvok) dop = -1.5d0
                   end if
 
+                  if(fvok) op = fv_omega*op               ! under-relaxation of the FV update (fv_omega = 1: unchanged)
                   active_mg(myid,ilevel)%u(icell_mg(i),1) = active_mg(myid,ilevel)%u(icell_mg(i),1)-op/dop
                end if
             end do

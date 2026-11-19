@@ -36,7 +36,7 @@ subroutine read_params
        & ,cg_levelmin,cic_levelmax
   ! ------------------------ NSB 13/03/2026 ------------------------ !
   namelist/extradof_params/param_bg_1,param_bg_2,param_bg_3,param_bg_4,param_bg_5 &
-       & ,param_pt_1,param_pt_2,param_pt_3,param_pt_4,param_pt_5,fv_vainshtein
+       & ,param_pt_1,param_pt_2,param_pt_3,param_pt_4,param_pt_5,fv_vainshtein,fv_omega
   ! ------------------------ NSB 13/03/2026 ------------------------ !
   namelist/lightcone_params/thetay_cone,thetaz_cone,zmax_cone
   namelist/movie_params/levelmax_frame,nx_frame,ny_frame,ivar_frame &

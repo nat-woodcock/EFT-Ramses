@@ -497,10 +497,12 @@ subroutine gauss_seidel_mg_fine_extradof(ilevel,isf,redstep)
                   if(alpha_sf>=0.0d0) then
                      sf_src(icell_amr(i)) = 0.75d0*(-alpha_sf+dsqrt(eta))
                      op = op - (0.75d0*(-alpha_sf+dsqrt(eta))-sf_src_mean)*dx2
+                     if(fv_vainshtein) op = fv_omega*op      ! under-relaxation (fv_omega = 1: unchanged)
                      sf(icell_amr(i)) = sf(icell_amr(i))-op/dop
                   else
                      sf_src(icell_amr(i)) = 0.75d0*(-alpha_sf-dsqrt(eta))
                      op = op - (0.75d0*(-alpha_sf-dsqrt(eta))-sf_src_mean)*dx2
+                     if(fv_vainshtein) op = fv_omega*op      ! under-relaxation (fv_omega = 1: unchanged)
                      sf(icell_amr(i)) = sf(icell_amr(i))-op/dop
                   end if
                end if

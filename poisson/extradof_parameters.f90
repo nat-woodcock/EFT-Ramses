@@ -39,5 +39,9 @@ module extradof_parameters
   ! With AMR: as the standard scheme, the two outer layers of a refined patch keep interpolated values (not updated);
   ! the force there uses the interpolated 5-point gradient. Default: the standard scheme.
   logical  :: fv_vainshtein=.false.
+  ! 2026-11-19: under-relaxation of the FV Gauss-Seidel update (fine and coarse MG levels), sf <- sf - fv_omega*op/dop.
+  ! The FV central weight (-1.5) is 4x smaller than the standard -6, so plain GS (fv_omega = 1) can become unstable where
+  ! the field is strongly nonlinear (amr_ndgp_fv, job 12364997: divergence on level 11 at a = 0.306). 1 = unchanged.
+  real(dp) :: fv_omega=1.0d0
 
 end module extradof_parameters
