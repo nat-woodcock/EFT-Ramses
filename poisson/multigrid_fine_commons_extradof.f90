@@ -48,6 +48,9 @@ subroutine multigrid_fine_extradof(ilevel,icount,isf)
 
    if(numbtot(1,ilevel)==0) return
 
+   ! fv-hybrid (2026-11-19): FV operator for this solve (fine level and its coarse MG levels)?
+   fv_now = fv_vainshtein .and. ((.not.fv_hybrid) .or. ilevel==levelmin)
+
    if(verbose) print '(A,I2)','V-cycle: entering fine multigrid at level ',ilevel
 
    if(.not.(extradof4).and.(isf > 1)) then

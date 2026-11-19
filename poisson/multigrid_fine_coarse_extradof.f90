@@ -103,7 +103,7 @@ subroutine cmp_residual_mg_coarse_extradof(ilevel,isf)
                   nb_sum_sfi(3) = active_mg(cpu_nbor_amr(5 ),ilevel)%u(jcell_mg(5 ),1) + &
                                 & active_mg(cpu_nbor_amr(23),ilevel)%u(jcell_mg(23),1)
 
-                  fvok = fv_vainshtein
+                  fvok = fv_now
                   if(fvok) then                              ! telescoping FV scheme: all 27 neighbours
                      do j=1,27
                         ind2            = (nbors_cells(i,j)-ncoarse)/ngridmax+1
@@ -414,7 +414,7 @@ subroutine gauss_seidel_mg_coarse_extradof(ilevel,isf,safe,redstep)
                   nb_sum_sfi(3) = active_mg(cpu_nbor_amr(5 ),ilevel)%u(jcell_mg(5 ),1) + &
                                 & active_mg(cpu_nbor_amr(23),ilevel)%u(jcell_mg(23),1)
 
-                  fvok = fv_vainshtein
+                  fvok = fv_now
                   if(fvok) then                              ! telescoping FV scheme: all 27 neighbours
                      do j=1,27
                         ind2            = (nbors_cells(i,j)-ncoarse)/ngridmax+1
@@ -644,7 +644,7 @@ subroutine make_physical_rhs_coarse_extradof(ilevel,isf)
                                 & active_mg(cpu_nbor_amr(23),ilevel)%u(jcell_mg(23),5)
 
 
-                  fvok = fv_vainshtein
+                  fvok = fv_now
                   if(fvok) then                              ! telescoping FV scheme: all 27 neighbours
                      do j=1,27
                         ind2            = (nbors_cells(i,j)-ncoarse)/ngridmax+1

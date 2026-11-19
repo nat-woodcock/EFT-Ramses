@@ -36,7 +36,7 @@ subroutine read_params
        & ,cg_levelmin,cic_levelmax
   ! ------------------------ NSB 13/03/2026 ------------------------ !
   namelist/extradof_params/param_bg_1,param_bg_2,param_bg_3,param_bg_4,param_bg_5 &
-       & ,param_pt_1,param_pt_2,param_pt_3,param_pt_4,param_pt_5,fv_vainshtein,fv_omega
+       & ,param_pt_1,param_pt_2,param_pt_3,param_pt_4,param_pt_5,fv_vainshtein,fv_omega,fv_hybrid
   ! ------------------------ NSB 13/03/2026 ------------------------ !
   namelist/lightcone_params/thetay_cone,thetaz_cone,zmax_cone
   namelist/movie_params/levelmax_frame,nx_frame,ny_frame,ivar_frame &
@@ -133,7 +133,9 @@ subroutine read_params
   rewind(1)
   read(1,NML=extradof_params,END=85)  ! NSB 13/03/2026
 85 continue
-  if(fv_vainshtein .and. levelmax>levelmin .and. myid==1) write(*,*) 'fv_vainshtein with AMR: telescoping is exact '// &
+  if(fv_vainshtein .and. fv_hybrid .and. myid==1) write(*,*) 'fv_hybrid: FV operator on the domain grid (levelmin) only, '// &
+     & 'standard scheme on refinements'
+  if(fv_vainshtein .and. .not.fv_hybrid .and. levelmax>levelmin .and. myid==1) write(*,*) 'fv_vainshtein with AMR: telescoping is exact '// &
      & 'within each level; refined patches keep the fixed (interpolated) two boundary layers, as in the standard scheme'
   !-------------------------------------------------
   ! Compute time step for outputs

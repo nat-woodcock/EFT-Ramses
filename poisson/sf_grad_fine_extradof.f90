@@ -48,7 +48,7 @@ subroutine sf_grad_fine_extradof(ilevel,icount)
      call gradient_extradof(ind_grid,ngrid,ilevel,icount)
      ! fv_vainshtein: overwrite with the vertex-averaged gradient where the full 3x3x3 block is at this level and
      ! not in the boundary layers (same test as the solver); boundary layers keep the interpolated 5-point gradient
-     if(fv_vainshtein) call gradient_extradof_fv(ind_grid,ngrid,ilevel)
+     if(fv_vainshtein .and. ((.not.fv_hybrid) .or. ilevel==levelmin)) call gradient_extradof_fv(ind_grid,ngrid,ilevel)
   end do
 
   do idim=1,ndim

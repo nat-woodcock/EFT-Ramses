@@ -105,7 +105,7 @@ subroutine cmp_residual_mg_fine_extradof(ilevel,isf)
                         &     0.125d0/dx2**2*nb_sum_sfij(1)*       nb_sum_sfij(1)                                + &
                         &     0.125d0/dx2**2*nb_sum_sfij(2)*       nb_sum_sfij(2)                                + &
                         &     0.125d0/dx2**2*nb_sum_sfij(3)*       nb_sum_sfij(3)
-                  if(fv_vainshtein) then                     ! telescoping FV scheme
+                  if(fv_now) then                     ! telescoping FV scheme
                      do jnbor=1,27
                         vfv(jnbor) = sf(nbors_cells(i,jnbor))
                      end do
@@ -128,7 +128,7 @@ subroutine cmp_residual_mg_fine_extradof(ilevel,isf)
                   end if
                     
                   op = nb_sum_sfi(1)+nb_sum_sfi(2)+nb_sum_sfi(3) - 6.0d0*sfc
-                  if(fv_vainshtein) op = op0fv                ! 27-point div_h grad_h (x dx2)
+                  if(fv_now) op = op0fv                ! 27-point div_h grad_h (x dx2)
 
                   if(alpha_sf>=0.0d0) then
                      op = op-(0.75d0*(-alpha_sf+dsqrt(eta))-sf_src_mean)*dx2
@@ -467,7 +467,7 @@ subroutine gauss_seidel_mg_fine_extradof(ilevel,isf,redstep)
                         &     0.125d0/dx2**2*nb_sum_sfij(1)*       nb_sum_sfij(1)                                + &
                         &     0.125d0/dx2**2*nb_sum_sfij(2)*       nb_sum_sfij(2)                                + &
                         &     0.125d0/dx2**2*nb_sum_sfij(3)*       nb_sum_sfij(3)
-                  if(fv_vainshtein) then                     ! telescoping FV scheme
+                  if(fv_now) then                     ! telescoping FV scheme
                      do jnbor=1,27
                         vfv(jnbor) = sf(nbors_cells(i,jnbor))
                      end do
@@ -490,19 +490,19 @@ subroutine gauss_seidel_mg_fine_extradof(ilevel,isf,redstep)
                   end if
 
                   dop = -6.0d0
-                  if(fv_vainshtein) dop = -1.5d0              ! its central weight
+                  if(fv_now) dop = -1.5d0              ! its central weight
                   op = nb_sum_sfi(1) + nb_sum_sfi(2) + nb_sum_sfi(3) - 6.0d0*sfc
-                  if(fv_vainshtein) op = op0fv                ! 27-point div_h grad_h (x dx2)
+                  if(fv_now) op = op0fv                ! 27-point div_h grad_h (x dx2)
 
                   if(alpha_sf>=0.0d0) then
                      sf_src(icell_amr(i)) = 0.75d0*(-alpha_sf+dsqrt(eta))
                      op = op - (0.75d0*(-alpha_sf+dsqrt(eta))-sf_src_mean)*dx2
-                     if(fv_vainshtein) op = fv_omega*op      ! under-relaxation (fv_omega = 1: unchanged)
+                     if(fv_now) op = fv_omega*op      ! under-relaxation (fv_omega = 1: unchanged)
                      sf(icell_amr(i)) = sf(icell_amr(i))-op/dop
                   else
                      sf_src(icell_amr(i)) = 0.75d0*(-alpha_sf-dsqrt(eta))
                      op = op - (0.75d0*(-alpha_sf-dsqrt(eta))-sf_src_mean)*dx2
-                     if(fv_vainshtein) op = fv_omega*op      ! under-relaxation (fv_omega = 1: unchanged)
+                     if(fv_now) op = fv_omega*op      ! under-relaxation (fv_omega = 1: unchanged)
                      sf(icell_amr(i)) = sf(icell_amr(i))-op/dop
                   end if
                end if

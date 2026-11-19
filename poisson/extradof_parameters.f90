@@ -43,5 +43,11 @@ module extradof_parameters
   ! The FV central weight (-1.5) is 4x smaller than the standard -6, so plain GS (fv_omega = 1) can become unstable where
   ! the field is strongly nonlinear (amr_ndgp_fv, job 12364997: divergence on level 11 at a = 0.306). 1 = unchanged.
   real(dp) :: fv_omega=1.0d0
+  ! 2026-11-19 (fv-hybrid): fv_hybrid = .true. uses the FV operator only for the solve on the domain grid (levelmin, with
+  ! its coarse MG levels) and the standard scheme on every refinement level (and the coarse MG levels of their solves);
+  ! the fifth force uses the FV vertex-averaged gradient on levelmin only. Default .false. = FV on all levels.
+  logical  :: fv_hybrid=.false.
+  ! runtime: is the FV operator active in the current multigrid solve (set in multigrid_fine_extradof)
+  logical  :: fv_now=.false.
 
 end module extradof_parameters
