@@ -42,7 +42,7 @@ module extradof_parameters
   ! 2026-11-19: under-relaxation of the FV Gauss-Seidel update (fine and coarse MG levels), sf <- sf - fv_omega*op/dop.
   ! The FV central weight (-1.5) is 4x smaller than the standard -6, so plain GS (fv_omega = 1) can become unstable where
   ! the field is strongly nonlinear (amr_ndgp_fv, job 12364997: divergence on level 11 at a = 0.306). 1 = unchanged.
-  real(dp) :: fv_omega=1.0d0
+  real(dp) :: fv_omega=0.5d0   ! default 0.5 since 2026-11-19 (user); 1 = plain GS (faster, can diverge)
   ! 2026-11-19 (fv-hybrid): fv_hybrid = .true. uses the FV operator only for the solve on the domain grid (levelmin, with
   ! its coarse MG levels) and the standard scheme on every refinement level (and the coarse MG levels of their solves);
   ! the fifth force uses the FV vertex-averaged gradient on levelmin only. Default .false. = FV on all levels.
