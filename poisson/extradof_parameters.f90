@@ -47,6 +47,11 @@ module extradof_parameters
   ! its coarse MG levels) and the standard scheme on every refinement level (and the coarse MG levels of their solves);
   ! the fifth force uses the FV vertex-averaged gradient on levelmin only. Default .false. = FV on all levels.
   logical  :: fv_hybrid=.false.
+  ! 2026-11-25 (user): fv_stop_filter = .true. applies the domain-level (levelmin) stopping test of the FV solve to the
+  ! [1,2,1]/4-per-axis filtered residual and the equally filtered truncation error (mean removed), which removes the
+  ! FV operator's hourglass near-null modes from the test (GPU_MG_PM NOTE_FV_hourglass_convergence.md, option 2).
+  ! Same thresholds (0.02 trunc, 2% change). Refinement levels unchanged. Default .false. = e453fbd behaviour.
+  logical  :: fv_stop_filter=.false.
   ! runtime: is the FV operator active in the current multigrid solve (set in multigrid_fine_extradof)
   logical  :: fv_now=.false.
 

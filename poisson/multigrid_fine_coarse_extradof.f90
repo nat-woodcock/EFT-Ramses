@@ -1109,3 +1109,70 @@ subroutine interpolate_and_correct_coarse_extradof(ifinelevel)
    if(verbose) print '(A,I2)','corrected at level ',ifinelevel
 
 end subroutine interpolate_and_correct_coarse_extradof
+
+! ------------------------------------------------------------------------------
+! 2026-11-25 (fv_stop_filter): sums of the [1,2,1]/4-per-axis filtered coarse MG variable u(:,ivar) of level ilevel
+! over the unmasked cells of this CPU (same filter as cmp_filtered_residual_sums_fine_extradof, in this level's cell
+! units). Needs up-to-date virtual boundaries of u(:,ivar). A cell with a neighbour missing from the MG structure
+! uses its unfiltered value. Returns sum1, sum2 (sum of squares) and ncell.
+! ------------------------------------------------------------------------------
+subroutine cmp_filtered_uvar_sums_coarse_extradof(ivar,ilevel,sum1,sum2,ncell)
+   use amr_commons
+   use poisson_commons
+   implicit none
+
+   integer,  intent(in)  :: ivar,ilevel
+   real(dp), intent(out) :: sum1,sum2,ncell
+
+   integer,  dimension(1:nvector), save               :: igrid_amr,icell_amr,icell_mg
+   integer,  dimension(1:nvector,1:threetondim), save :: nbors_cells
+   integer,  dimension(1:nvector,1:twotondim), save   :: nbors_grids
+   real(dp), dimension(1:27) :: wfilt
+   real(dp) :: rf
+   logical  :: ok
+   integer  :: ngrid,ind,iskip_mg,iskip_amr,igrid_mg,nbatch,i,j,jx,jy,jz
+   integer  :: ind2,jgrid_amr,jgrid_mg,jcell_mg,cpu_nbor
+
+   do j=1,27
+      jx = mod(j-1,3)-1; jy = mod((j-1)/3,3)-1; jz = (j-1)/9-1
+      wfilt(j) = dble(2-abs(jx))*dble(2-abs(jy))*dble(2-abs(jz))/64.0d0
+   end do
+
+   ngrid = active_mg(myid,ilevel)%ngrid
+   sum1  = 0.0d0
+   sum2  = 0.0d0
+   ncell = 0.0d0
+   do ind=1,twotondim
+      iskip_mg  = (ind-1)*ngrid
+      iskip_amr = ncoarse+(ind-1)*ngridmax
+      do igrid_mg=1,ngrid,nvector
+         nbatch=MIN(nvector,ngrid-igrid_mg+1)
+         do i=1,nbatch
+            igrid_amr(i) = active_mg(myid,ilevel)%igrid(i+igrid_mg-1)
+            icell_amr(i) = iskip_amr+igrid_amr(i)
+            icell_mg(i)  = iskip_mg+igrid_mg+i-1
+         end do
+         call get3cubefather(icell_amr,nbors_cells,nbors_grids,nbatch,ilevel)
+         do i=1,nbatch
+            if(active_mg(myid,ilevel)%u(icell_mg(i),4)<=0.0) cycle   ! masked (as cmp_uvar_norm2_coarse)
+            rf = 0.0d0
+            ok = .true.
+            do j=1,27
+               ind2      = (nbors_cells(i,j)-ncoarse)/ngridmax+1
+               jgrid_amr = nbors_cells(i,j)-ncoarse-(ind2-1)*ngridmax
+               jgrid_mg  = lookup_mg(jgrid_amr)
+               if(jgrid_mg<=0) then
+                  ok = .false.; exit
+               end if
+               cpu_nbor  = cpu_map(father(jgrid_amr))
+               jcell_mg  = jgrid_mg+(ind2-1)*active_mg(cpu_nbor,ilevel)%ngrid
+               rf = rf+wfilt(j)*active_mg(cpu_nbor,ilevel)%u(jcell_mg,ivar)
+            end do
+            if(.not.ok) rf = active_mg(myid,ilevel)%u(icell_mg(i),ivar)
+            sum1  = sum1+rf
+            sum2  = sum2+rf*rf
+            ncell = ncell+1.0d0
+         end do
+      end do
+   end do
+end subroutine cmp_filtered_uvar_sums_coarse_extradof

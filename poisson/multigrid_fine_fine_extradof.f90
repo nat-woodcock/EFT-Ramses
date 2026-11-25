@@ -968,3 +968,57 @@ subroutine interpolate_and_correct_fine_extradof(ifinelevel,isf)
    end do
    ! End loop over grids
 end subroutine interpolate_and_correct_fine_extradof
+
+! ------------------------------------------------------------------------------
+! 2026-11-25 (fv_stop_filter): sums of the [1,2,1]/4-per-axis filtered fine residual f(:,1) over the unmasked cells
+! of this CPU (for the domain-level stopping test). The filter's symbol, prod_a cos^2(k_a dx/2), vanishes on the
+! hourglass lines of the FV operator (two components of k = pi/dx) and leaves low k unchanged to O((k dx)^2).
+! Needs up-to-date virtual boundaries of f(:,1). Neighbour index j = 14 + dx + 3 dy + 9 dz (get3cubefather).
+! Returns sum1 = sum of filtered r, sum2 = sum of its square, ncell = number of cells.
+! ------------------------------------------------------------------------------
+subroutine cmp_filtered_residual_sums_fine_extradof(ilevel,sum1,sum2,ncell)
+   use amr_commons
+   use poisson_commons
+   implicit none
+
+   integer,  intent(in)  :: ilevel
+   real(dp), intent(out) :: sum1,sum2,ncell
+
+   integer,  dimension(1:nvector), save               :: igrid_amr,icell_amr
+   integer,  dimension(1:nvector,1:threetondim), save :: nbors_cells
+   integer,  dimension(1:nvector,1:twotondim), save   :: nbors_grids
+   real(dp), dimension(1:27) :: wfilt
+   real(dp) :: rf
+   integer  :: ngrid,ind,iskip_amr,igrid_mg,nbatch,i,j,jx,jy,jz
+
+   do j=1,27                                     ! w(dx) w(dy) w(dz) / 64, w(0) = 2, w(+-1) = 1
+      jx = mod(j-1,3)-1; jy = mod((j-1)/3,3)-1; jz = (j-1)/9-1
+      wfilt(j) = dble(2-abs(jx))*dble(2-abs(jy))*dble(2-abs(jz))/64.0d0
+   end do
+
+   ngrid = active(ilevel)%ngrid
+   sum1  = 0.0d0
+   sum2  = 0.0d0
+   ncell = 0.0d0
+   do ind=1,twotondim
+      iskip_amr = ncoarse+(ind-1)*ngridmax
+      do igrid_mg=1,ngrid,nvector
+         nbatch=MIN(nvector,ngrid-igrid_mg+1)
+         do i=1,nbatch
+            igrid_amr(i) = active(ilevel)%igrid(i+igrid_mg-1)
+            icell_amr(i) = iskip_amr+igrid_amr(i)
+         end do
+         call get3cubefather(icell_amr,nbors_cells,nbors_grids,nbatch,ilevel)
+         do i=1,nbatch
+            if(f(icell_amr(i),3)<=0.0) cycle      ! masked cell: not counted (as cmp_residual_norm2)
+            rf = 0.0d0
+            do j=1,27
+               rf = rf+wfilt(j)*f(nbors_cells(i,j),1)
+            end do
+            sum1  = sum1+rf
+            sum2  = sum2+rf*rf
+            ncell = ncell+1.0d0
+         end do
+      end do
+   end do
+end subroutine cmp_filtered_residual_sums_fine_extradof

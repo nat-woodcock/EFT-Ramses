@@ -45,6 +45,9 @@ subroutine multigrid_fine_extradof(ilevel,icount,isf)
    integer  :: ix,iy,iz
    real(dp) :: xx,yy,zz,dx
    integer  :: oscillation
+   ! fv_stop_filter (2026-11-25): filtered residual / truncation error for the domain-level stopping test
+   logical  :: use_filt
+   real(dp) :: fsum(3),fsum_tot(3),res_filt,res_filt_old,trunc_filt
 
    if(numbtot(1,ilevel)==0) return
 
@@ -59,6 +62,10 @@ subroutine multigrid_fine_extradof(ilevel,icount,isf)
    endif
 
    residual_old = 1.0d0
+   res_filt_old = 1.0d0
+   res_filt     = 0.0d0
+   trunc_filt   = 0.0d0
+   use_filt     = fv_stop_filter .and. fv_now .and. ilevel==levelmin
    ! ---------------------------------------------------------------------
    ! Prepare first guess, mask and BCs at finest level
    ! ---------------------------------------------------------------------
@@ -233,6 +240,26 @@ subroutine multigrid_fine_extradof(ilevel,icount,isf)
 #endif
       trunc_err = sqrt(trunc_norm2)/n_cell_c
 
+      if(use_filt) then
+         ! [1,2,1]^3-filtered residual (fine) and truncation error (coarse MG level), mean removed, same
+         ! normalisation sqrt(sum)/n as residual and trunc_err. f(:,1) virtual cells are already updated above.
+         call cmp_filtered_residual_sums_fine_extradof(ilevel,fsum(1),fsum(2),fsum(3))
+#ifndef WITHOUTMPI
+         call MPI_ALLREDUCE(fsum,fsum_tot,3,MPI_DOUBLE_PRECISION,MPI_SUM,MPI_COMM_WORLD,info)
+         fsum = fsum_tot
+#endif
+         res_filt = sqrt(max(fsum(2)-fsum(1)**2/max(fsum(3),1.0d0),0.0d0))/max(fsum(3),1.0d0)
+         call make_virtual_mg_dp(2,ilevel-1)          ! ghosts of the final coarse RHS u(:,2)
+         call cmp_filtered_uvar_sums_coarse_extradof(2,ilevel-1,fsum(1),fsum(2),fsum(3))
+#ifndef WITHOUTMPI
+         call MPI_ALLREDUCE(fsum,fsum_tot,3,MPI_DOUBLE_PRECISION,MPI_SUM,MPI_COMM_WORLD,info)
+         fsum = fsum_tot
+#endif
+         trunc_filt = sqrt(max(fsum(2)-fsum(1)**2/max(fsum(3),1.0d0),0.0d0))/max(fsum(3),1.0d0)
+         if(verbose .and. myid==1) print '(A,I4,A,1e13.6,A,1e13.6)','   ==> Step=',iter,', Filtered residual =', &
+            & res_filt,', Filtered truncation error= ',trunc_filt
+      end if
+
       ! Verbosity
       if(verbose) print '(A,I4,A,1e13.6,A,1e13.6)','   ==> Step=',iter,', Residual =',residual,', Truncation error= ',trunc_err
 
@@ -250,7 +277,12 @@ subroutine multigrid_fine_extradof(ilevel,icount,isf)
       !      abs(residual-residual_old)<1.0d-09        .or. &
       !      (residual<=0.33*trunc_err .and. iter>=20)) exit
       !end if
-      if(ilevel==levelmin) then
+      if(use_filt) then
+         ! Domain level, fv_stop_filter (user, 2026-11-25): the 2026-11-24 rule below applied to the filtered pair
+         if(res_filt<=0.02d0*trunc_filt                       .or. &
+            abs(res_filt-res_filt_old)<0.02d0*res_filt_old    .or. &
+            iter>=MAXITER) exit
+      else if(ilevel==levelmin) then
          ! Domain level (user, 2026-11-24): stop when (1) residual <= 0.02 x truncation error, or (2) the residual
          ! changes by less than 2% relative to the previous V-cycle; MAXITER kept as a safety cap. The old rule
          ! (residual<1e-9, |dres|<1e-10, or residual<=0.33 trunc with >=20 cycles) forced 20 cycles per coarse step
@@ -279,6 +311,7 @@ subroutine multigrid_fine_extradof(ilevel,icount,isf)
       ! end of TODO
 
       residual_old = residual
+      res_filt_old = res_filt
    end do main_iteration_loop
 
    if(extradof4 .and. isf.eq.1) then
@@ -288,6 +321,8 @@ subroutine multigrid_fine_extradof(ilevel,icount,isf)
 
    if(myid==1) print '(A,I5,A,I5,A,1E15.6, A, 1e15.6)','   ==> Level=',ilevel,' Step=',&
                iter,' Residual=',residual,' Truncation error=',trunc_err
+   if(use_filt .and. myid==1) print '(A,I5,A,I5,A,1E15.6, A, 1e15.6)','   ==> Filtered Level=',ilevel,' Step=',&
+               iter,' Residual=',res_filt,' Truncation error=',trunc_filt
 
    if(myid==1 .and. iter==MAXITER) print *,'Warning: Fine multigrid extradof eqn fails to converge.'
    if(residual>1.0d-5 .and. residual>0.25*trunc_err) print *,'Warning2: Fine multigrid extradof eqn fails to converge.'
