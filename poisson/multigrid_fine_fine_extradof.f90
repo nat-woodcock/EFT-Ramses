@@ -51,7 +51,7 @@ subroutine cmp_residual_mg_fine_extradof(ilevel,isf)
    integer,  dimension(1:nvector), save               :: igrid_amr,icell_amr
    integer,  dimension(1:nvector,1:threetondim), save :: nbors_cells
    integer,  dimension(1:nvector,1:twotondim), save   :: nbors_grids
-   real(dp) :: vfv(27),op0fv,eta1fv,eta3fv
+   real(dp) :: vfv(27),op0fv,eta1fv,eta3fv,op7v,srcv
    integer  :: nbatch,i,jnbor
    logical  :: bdy
 
@@ -115,6 +115,10 @@ subroutine cmp_residual_mg_fine_extradof(ilevel,isf)
 
                   ! NSB 13/03/2026
                   eta = eta + alpha_sf/func_beta*omega_m*aexp*(rho(icell_amr(i))-rho_tot)
+                  if(fv_lin7 .and. fv_now) then           ! mixed scheme: 7-point linear term
+                     op7v = nb_sum_sfi(1)+nb_sum_sfi(2)+nb_sum_sfi(3)-6.0d0*sfc
+                     call fv7_target(alpha_sf,eta,(op7v-4.0d0*op0fv)/dx2,srcv)
+                  end if
                   eta = alpha_sf**2 + 8.0D0/3.0D0*eta
 
                   if(eta<0.0d0) then
@@ -135,6 +139,7 @@ subroutine cmp_residual_mg_fine_extradof(ilevel,isf)
                   else
                      op = op-(0.75d0*(-alpha_sf-dsqrt(eta))-sf_src_mean)*dx2
                   end if
+                  if(fv_lin7 .and. fv_now) op = op7v-(srcv-sf_src_mean)*dx2
 
                   f(icell_amr(i),1) = -op/dx2
                else
@@ -399,7 +404,7 @@ subroutine gauss_seidel_mg_fine_extradof(ilevel,isf,redstep)
    integer,  dimension(1:nvector), save               :: igrid_amr,icell_amr
    integer,  dimension(1:nvector,1:threetondim), save :: nbors_cells
    integer,  dimension(1:nvector,1:twotondim), save   :: nbors_grids
-   real(dp) :: vfv(27),op0fv,eta1fv,eta3fv
+   real(dp) :: vfv(27),op0fv,eta1fv,eta3fv,op7v,srcv
    integer  :: nbatch,i,j,jnbor
    logical  :: bdy
    real(dp) :: sf0,sor
@@ -477,6 +482,10 @@ subroutine gauss_seidel_mg_fine_extradof(ilevel,isf,redstep)
 
                   ! NSB 13/03/2026 
                   eta = eta + alpha_sf/func_beta*omega_m*aexp*(rho(icell_amr(i))-rho_tot)
+                  if(fv_lin7 .and. fv_now) then           ! mixed scheme: 7-point linear term
+                     op7v = nb_sum_sfi(1)+nb_sum_sfi(2)+nb_sum_sfi(3)-6.0d0*sfc
+                     call fv7_target(alpha_sf,eta,(op7v-4.0d0*op0fv)/dx2,srcv)
+                  end if
                   eta = alpha_sf**2 + 8.0d0/3.0d0*eta
                   
                   if(eta<0.0d0) then
@@ -494,7 +503,12 @@ subroutine gauss_seidel_mg_fine_extradof(ilevel,isf,redstep)
                   op = nb_sum_sfi(1) + nb_sum_sfi(2) + nb_sum_sfi(3) - 6.0d0*sfc
                   if(fv_now) op = op0fv                ! 27-point div_h grad_h (x dx2)
 
-                  if(alpha_sf>=0.0d0) then
+                  if(fv_lin7 .and. fv_now) then
+                     sf_src(icell_amr(i)) = srcv
+                     op = op7v - (srcv-sf_src_mean)*dx2
+                     op = fv_omega*op
+                     sf(icell_amr(i)) = sf(icell_amr(i))-op/(-6.0d0)
+                  else if(alpha_sf>=0.0d0) then
                      sf_src(icell_amr(i)) = 0.75d0*(-alpha_sf+dsqrt(eta))
                      op = op - (0.75d0*(-alpha_sf+dsqrt(eta))-sf_src_mean)*dx2
                      if(fv_now) op = fv_omega*op      ! under-relaxation (fv_omega = 1: unchanged)

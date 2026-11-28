@@ -279,16 +279,16 @@ subroutine multigrid_fine_extradof(ilevel,icount,isf)
       !end if
       if(use_filt) then
          ! Domain level, fv_stop_filter (user, 2026-11-25): the 2026-11-24 rule below applied to the filtered pair
-         if(res_filt<=0.02d0*trunc_filt                       .or. &
-            abs(res_filt-res_filt_old)<0.02d0*res_filt_old    .or. &
+         if((iter>=fv_min_vcycles .and. (res_filt<=0.02d0*trunc_filt    .or. &
+            abs(res_filt-res_filt_old)<0.02d0*res_filt_old)) .or. &
             iter>=MAXITER) exit
       else if(ilevel==levelmin) then
          ! Domain level (user, 2026-11-24): stop when (1) residual <= 0.02 x truncation error, or (2) the residual
          ! changes by less than 2% relative to the previous V-cycle; MAXITER kept as a safety cap. The old rule
          ! (residual<1e-9, |dres|<1e-10, or residual<=0.33 trunc with >=20 cycles) forced 20 cycles per coarse step
          ! for the FV operator, whose residual stalls at ~1e-8 (~2% reduction per cycle) far below the truncation error.
-         if(residual<=0.02d0*trunc_err                        .or. &
-            abs(residual-residual_old)<0.02d0*residual_old    .or. &
+         if((iter>=fv_min_vcycles .and. (residual<=0.02d0*trunc_err     .or. &
+            abs(residual-residual_old)<0.02d0*residual_old)) .or. &
             iter>=MAXITER) exit
       else
          if(residual<1.0d-8                           .or. &

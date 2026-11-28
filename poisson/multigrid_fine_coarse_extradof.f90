@@ -47,7 +47,7 @@ subroutine cmp_residual_mg_coarse_extradof(ilevel,isf)
    integer,  dimension(1:nvector), save               :: igrid_amr,icell_amr,icell_mg
    integer,  dimension(1:nvector,1:threetondim), save :: nbors_cells
    integer,  dimension(1:nvector,1:twotondim), save   :: nbors_grids
-   real(dp) :: vfv(27),op0fv,eta1fv,eta3fv
+   real(dp) :: vfv(27),op0fv,eta1fv,eta3fv,op7v,srcv
    logical  :: fvok
    integer  :: nbatch,i,j,ind2
    integer,  dimension(1:threetondim) :: jgrid_amr,jgrid_mg,jcell_mg,cpu_nbor_amr
@@ -149,6 +149,10 @@ subroutine cmp_residual_mg_coarse_extradof(ilevel,isf)
 
                   ! NSB 13/03/2026 
                   eta = eta + alpha_sf/func_beta*omega_m*aexp*active_mg(myid,ilevel)%u(icell_mg(i),6)
+                  if(fv_lin7 .and. fvok) then           ! mixed scheme: 7-point linear term
+                     op7v = nb_sum_sfi(1)+nb_sum_sfi(2)+nb_sum_sfi(3)-6.0d0*sfc
+                     call fv7_target(alpha_sf,eta,(op7v-4.0d0*op0fv)/dx2,srcv)
+                  end if
                   eta = alpha_sf**2+8.0d0/3.0d0*eta
 
                   if(eta<0.0d0) then
@@ -166,6 +170,8 @@ subroutine cmp_residual_mg_coarse_extradof(ilevel,isf)
                      op  = op - (0.75d0*(-alpha_sf-dsqrt(eta)) - sf_src_mean)*dx2 - &
                          & active_mg(myid,ilevel)%u(icell_mg(i),2)*dx2
                   end if
+                  if(fv_lin7 .and. fvok) op = op7v - (srcv - sf_src_mean)*dx2 - &
+                         & active_mg(myid,ilevel)%u(icell_mg(i),2)*dx2
 
                else
                   op = 0.0d0
@@ -342,7 +348,7 @@ subroutine gauss_seidel_mg_coarse_extradof(ilevel,isf,safe,redstep)
    integer,  dimension(1:nvector), save               :: igrid_amr,icell_amr,icell_mg
    integer,  dimension(1:nvector,1:threetondim), save :: nbors_cells
    integer,  dimension(1:nvector,1:twotondim), save   :: nbors_grids
-   real(dp) :: vfv(27),op0fv,eta1fv,eta3fv
+   real(dp) :: vfv(27),op0fv,eta1fv,eta3fv,op7v,srcv
    logical  :: fvok
    integer  :: nbatch,i,j,ind2
    integer,  dimension(1:threetondim) :: jgrid_amr,jgrid_mg,jcell_mg,cpu_nbor_amr
@@ -460,6 +466,10 @@ subroutine gauss_seidel_mg_coarse_extradof(ilevel,isf,safe,redstep)
 
                   ! NSB 13/03/2026 
                   eta = eta + alpha_sf/func_beta*omega_m*aexp*active_mg(myid,ilevel)%u(icell_mg(i),6)
+                  if(fv_lin7 .and. fvok) then           ! mixed scheme: 7-point linear term
+                     op7v = nb_sum_sfi(1)+nb_sum_sfi(2)+nb_sum_sfi(3)-6.0d0*sfc
+                     call fv7_target(alpha_sf,eta,(op7v-4.0d0*op0fv)/dx2,srcv)
+                  end if
                   eta = alpha_sf**2 + 8.0d0/3.0d0*eta
 
                   if(eta<0.0d0) then
@@ -482,6 +492,10 @@ subroutine gauss_seidel_mg_coarse_extradof(ilevel,isf,safe,redstep)
                      if(fvok) dop = -1.5d0
                   end if
 
+                  if(fv_lin7 .and. fvok) then
+                     op  = op7v - (srcv - sf_src_mean)*dx2 - active_mg(myid,ilevel)%u(icell_mg(i),2)*dx2
+                     dop = -6.0d0
+                  end if
                   if(fvok) op = fv_omega*op               ! under-relaxation of the FV update (fv_omega = 1: unchanged)
                   active_mg(myid,ilevel)%u(icell_mg(i),1) = active_mg(myid,ilevel)%u(icell_mg(i),1)-op/dop
                end if
@@ -586,7 +600,7 @@ subroutine make_physical_rhs_coarse_extradof(ilevel,isf)
    integer,  dimension(1:nvector), save               :: igrid_amr,icell_amr,icell_mg
    integer,  dimension(1:nvector,1:threetondim), save :: nbors_cells
    integer,  dimension(1:nvector,1:twotondim), save   :: nbors_grids
-   real(dp) :: vfv(27),op0fv,eta1fv,eta3fv
+   real(dp) :: vfv(27),op0fv,eta1fv,eta3fv,op7v,srcv
    logical  :: fvok
    integer  :: nbatch,i,j,ind2
    integer,  dimension(1:threetondim) :: jgrid_amr,jgrid_mg,jcell_mg,cpu_nbor_amr
@@ -689,6 +703,10 @@ subroutine make_physical_rhs_coarse_extradof(ilevel,isf)
 
                   ! NSB 13/03/2026
                   eta = eta + alpha_sf/func_beta*omega_m*aexp*active_mg(myid,ilevel)%u(icell_mg(i),6)
+                  if(fv_lin7 .and. fvok) then           ! mixed scheme: 7-point linear term
+                     op7v = nb_sum_sfi(1)+nb_sum_sfi(2)+nb_sum_sfi(3)-6.0d0*sfc
+                     call fv7_target(alpha_sf,eta,(op7v-4.0d0*op0fv)/dx2,srcv)
+                  end if
                   eta = alpha_sf**2 + 8.0d0/3.0d0*eta
 
                   if(eta<0.0d0) then
@@ -701,6 +719,7 @@ subroutine make_physical_rhs_coarse_extradof(ilevel,isf)
                   else
                      op  = op - (0.75d0*(-alpha_sf-dsqrt(eta)) - sf_src_mean)*dx2
                   end if
+                  if(fv_lin7 .and. fvok) op = op7v - (srcv - sf_src_mean)*dx2
 
                else
                   op = 0.0d0

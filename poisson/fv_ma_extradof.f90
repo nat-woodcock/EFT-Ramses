@@ -21,7 +21,7 @@ module fv_ma_extradof
    use amr_parameters, only: dp
    implicit none
    private
-   public :: fv_ma_cell, fv_vertex_avg_grad
+   public :: fv_ma_cell, fv_vertex_avg_grad, fv7_target
 contains
 
    subroutine fv_ma_cell(v, dx, op0, eta1, eta3)
@@ -125,5 +125,26 @@ contains
       end do
       g = (/ s1, s2, s3 /)
    end subroutine fv_vertex_avg_grad
+
+   ! 2026-11-28 (fv_lin7, user): target value of the 7-point Laplacian L_c in the mixed scheme
+   !    alpha*L_c + (2/3) S_c^2 = E,   E = Pi_c + (alpha/beta) Om a delta_c,
+   ! with S_c the 27-point div_h grad_h (inside the Vainshtein term, as in the FV scheme) and L_c the 7-point
+   ! Laplacian (linear term). dl = L_c - 4 S_c does not depend on the central value, so this is a quadratic in S_c:
+   !    (2/3) S^2 + 4 alpha S + alpha dl - E = 0  ->  S* = 0.75 (-4 alpha +- sqrt(16 alpha^2 + 8/3 (E - alpha dl))),
+   ! branch with the linear limit (L = E/alpha); target t = L* = 4 S* + dl. No real root: discriminant set to 1e-9,
+   ! as in the original scheme.
+   subroutine fv7_target(alpha, e, dl, t)
+      real(dp), intent(in)  :: alpha, e, dl
+      real(dp), intent(out) :: t
+      real(dp) :: disc, s
+      disc = 16.0d0*alpha**2 + 8.0d0/3.0d0*(e - alpha*dl)
+      if(disc <= 0.0d0) disc = 1.0d-9
+      if(alpha >= 0.0d0) then
+         s = 0.75d0*(-4.0d0*alpha + dsqrt(disc))
+      else
+         s = 0.75d0*(-4.0d0*alpha - dsqrt(disc))
+      end if
+      t = 4.0d0*s + dl
+   end subroutine fv7_target
 
 end module fv_ma_extradof

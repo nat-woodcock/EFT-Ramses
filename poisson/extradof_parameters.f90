@@ -52,6 +52,13 @@ module extradof_parameters
   ! FV operator's hourglass near-null modes from the test (GPU_MG_PM NOTE_FV_hourglass_convergence.md, option 2).
   ! Same thresholds (0.02 trunc, 2% change). Refinement levels unchanged. Default .false. = e453fbd behaviour.
   logical  :: fv_stop_filter=.false.
+  ! 2026-11-28 (user): fv_lin7 = .true. uses the standard 7-point Laplacian for the linear term of the Vainshtein
+  ! equation wherever the FV operator is active; the Vainshtein term keeps the FV form (2/3) S_c^2 - Pi_c with the
+  ! 27-point S_c. Both telescope. The Gauss-Seidel divisor becomes the standard -6 (see fv7_target). Default .false.
+  logical  :: fv_lin7=.false.
+  ! 2026-11-28 (test): minimum number of domain-level (levelmin) V-cycles of the FV solve before the stopping test may
+  ! exit (MAXITER cap kept). 20 reproduces the old forced-20 behaviour, for cycle-by-cycle comparisons. Default 0 = off.
+  integer  :: fv_min_vcycles=0
   ! runtime: is the FV operator active in the current multigrid solve (set in multigrid_fine_extradof)
   logical  :: fv_now=.false.
 
