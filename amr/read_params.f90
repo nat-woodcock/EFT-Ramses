@@ -36,7 +36,7 @@ subroutine read_params
        & ,cg_levelmin,cic_levelmax
   ! ------------------------ NSB 13/03/2026 ------------------------ !
   namelist/extradof_params/param_bg_1,param_bg_2,param_bg_3,param_bg_4,param_bg_5 &
-       & ,param_pt_1,param_pt_2,param_pt_3,param_pt_4,param_pt_5,fv_vainshtein,fv_omega,fv_hybrid,fv_stop_filter,fv_lin7,fv_min_vcycles
+       & ,param_pt_1,param_pt_2,param_pt_3,param_pt_4,param_pt_5,fv_vainshtein,fv_omega,fv_hybrid,fv_stop_filter,fv_lin7,fv_min_vcycles,mg_stop_all_levels
   ! ------------------------ NSB 13/03/2026 ------------------------ !
   namelist/lightcone_params/thetay_cone,thetaz_cone,zmax_cone
   namelist/movie_params/levelmax_frame,nx_frame,ny_frame,ivar_frame &
@@ -139,6 +139,8 @@ subroutine read_params
      & '[1,2,1]^3-filtered residual and truncation error'
   if(fv_vainshtein .and. fv_lin7 .and. myid==1) write(*,*) 'fv_lin7: 7-point Laplacian for the linear term of the '// &
      & 'Vainshtein equation, FV (27-point) Vainshtein term'
+  if(mg_stop_all_levels .and. myid==1) write(*,*) 'mg_stop_all_levels: refinement-level extradof MG uses the '// &
+     & 'domain-level stopping rule (0.02 trunc or 2% change)'
   if(fv_vainshtein .and. .not.fv_hybrid .and. levelmax>levelmin .and. myid==1) write(*,*) 'fv_vainshtein with AMR: telescoping is exact '// &
      & 'within each level; refined patches keep the fixed (interpolated) two boundary layers, as in the standard scheme'
   !-------------------------------------------------

@@ -290,6 +290,11 @@ subroutine multigrid_fine_extradof(ilevel,icount,isf)
          if((iter>=fv_min_vcycles .and. (residual<=0.02d0*trunc_err     .or. &
             abs(residual-residual_old)<0.02d0*residual_old)) .or. &
             iter>=MAXITER) exit
+      else if(mg_stop_all_levels) then
+         ! Refinement levels with mg_stop_all_levels (user, 2026-11-29): same rule as the domain level
+         if(residual<=0.02d0*trunc_err                        .or. &
+            abs(residual-residual_old)<0.02d0*residual_old    .or. &
+            iter>=MAXITER) exit
       else
          if(residual<1.0d-8                           .or. &
             iter>=MAXITER                             .or. &

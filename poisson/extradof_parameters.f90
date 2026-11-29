@@ -59,6 +59,10 @@ module extradof_parameters
   ! 2026-11-28 (test): minimum number of domain-level (levelmin) V-cycles of the FV solve before the stopping test may
   ! exit (MAXITER cap kept). 20 reproduces the old forced-20 behaviour, for cycle-by-cycle comparisons. Default 0 = off.
   integer  :: fv_min_vcycles=0
+  ! 2026-11-29 (user): mg_stop_all_levels = .true. applies the domain-level stopping rule (residual <= 0.02 trunc, or
+  ! < 2% change per V-cycle; MAXITER cap) to the extradof solves on the refinement levels as well, as in the fv-vainshtein
+  ! _conv binary (amr_ndgp_fv_w0p5_conv). Default .false. = old refinement rule (residual < 1e-8 absolute, ...).
+  logical  :: mg_stop_all_levels=.false.
   ! runtime: is the FV operator active in the current multigrid solve (set in multigrid_fine_extradof)
   logical  :: fv_now=.false.
 
