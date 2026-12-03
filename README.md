@@ -5,6 +5,8 @@
 Developed at the [Institute for Computational Cosmology](https://icc.dur.ac.uk/), Durham University, by N. O. Woodcock, S. Bose, B. Li, and Y. Gao.
 
 > 📄 Accompanies: *"EFT-Ramses: Effective Field Theory of Dark Energy"*, MNRAS (2026)
+>
+> 📄 Finite-volume solver: *"A finite-volume discretisation scheme for Vainshtein modified gravity simulations"*, Woodcock, Bose & Li (2026) — see [below](#finite-volume-vainshtein-solver-fv7)
 
 ---
 
@@ -26,11 +28,13 @@ Developed at the [Institute for Computational Cosmology](https://icc.dur.ac.uk/)
   - [Generic EFT parameterisation](#generic-eft-parameterisation)
   - [Generalised covariant cubic Galileon (GCCG)](#generalised-covariant-cubic-galileon-gccg)
 - [Code architecture](#code-architecture)
+- [Finite-volume Vainshtein solver (FV7)](#finite-volume-vainshtein-solver-fv7)
 - [Repository layout](#repository-layout)
 - [Building](#building)
 - [Running](#running)
 - [Validation results](#validation-results)
 - [Known limitations](#known-limitations)
+- [Changelog](#changelog)
 - [Citation](#citation)
 
 ---
@@ -249,6 +253,97 @@ EFT-Ramses removes that bottleneck: instead of hard-coding a new scalar-field so
 
 The non-linear scalar field equation is solved on the AMR mesh via **Newton-Gauss-Seidel relaxation**, accelerated with a **multigrid V-cycle** across all refinement levels to avoid the slow convergence of single-grid relaxation. An operator-splitting technique (extending Chan & Scoccimarro 2009) keeps the relaxation numerically stable and prevents it from converging to imaginary roots of the quadratic non-linear term. On the most refined, highest-density grid levels — where the fifth force is most efficiently screened to begin with — the multigrid iteration is truncated and the solution simply interpolated from coarser levels, recovering up to a $\sim10\times$ speed-up at $<1\%$ cost to the power spectrum.
 
+## Finite-volume Vainshtein solver (FV7)
+
+> 📄 Described in: *"A finite-volume discretisation scheme for Vainshtein modified gravity simulations"*, N. O. Woodcock, S. Bose & B. Li (2026)
+
+**The problem.** The non-linear Vainshtein operator in the master equation,
+
+$$
+O_{\rm NL} \equiv (\nabla^2\varphi)^2 - \nabla_i\nabla_j\varphi\,\nabla_i\nabla_j\varphi ,
+$$
+
+is a total divergence in the continuum. Its integral over a periodic box vanishes, and its Fourier transform is suppressed as $O(k^2)$ when $k \to 0$. The standard cell-centred finite-difference (**FD**) discretisation (7-point Laplacian plus point-wise second differences) does not keep this property: the sum of the discrete $O_{\rm NL}$ over the box is not zero. This leaks small-scale non-linear power into the $k\to0$ mode and renormalises $G_{\rm eff}$ on large scales. The result is a $k$-independent deficit of the matter power spectrum below linear theory on the largest scales ($k \lesssim 0.05$–$0.15\,h\,{\rm Mpc}^{-1}$). The deficit grows with time and with resolution (in nDGP: $\sim0.2\%$ at $z=2$, growing to $z=0$).
+
+**The fix.** In the flux-conserving finite-volume (**FV**) scheme, the gradient of $\varphi$ is evaluated at cell vertices. Both the discrete Laplacian $S_c$ and the discrete non-linear operator $O_c$ are then sums of bilinear face fluxes, which telescope across shared faces, so $\sum_c S_c = \sum_c O_c = 0$ exactly on a periodic mesh. The discrete equation keeps the operator-splitting form used by ECOSMOG:
+
+$$
+S_c + \gamma\,O_c = s_c, \qquad O_c = \tfrac{2}{3}S_c^2 - \Pi_c, \qquad \Pi_c = {\rm tr}(\bar H^2) - \frac{h^2}{6}\left(X_1+X_2+X_3-3U^2\right),
+$$
+
+with $\gamma = r_c^2/(3\beta a^4)$, $s = \Omega_m a\,\delta/\beta$, and all differences taken on the 27-point ($3^3$) stencil with $[1,2,1]/4$ transverse averages. The cell update is
+
+$$
+\varphi_c \leftarrow \varphi_c + \omega\,\frac{2h^2}{3}\left[(\nabla_h\!\cdot\!\nabla_h\varphi)_c - S_c^*\right],
+$$
+
+where $S_c^*$ is the physical root of the quadratic and $\omega$ is an under-relaxation parameter. The 27-point central weight is $-3/(2h^2)$, four times smaller than the 7-point $-6/h^2$, so plain Gauss–Seidel can overshoot; the pure FV scheme therefore uses $\omega = 0.5$.
+
+Implementation details:
+
+- The fifth force uses the average of the 8 vertex gradients of each cell, $(\nabla\varphi)_{c,a} = D_aA_bA_c\,\varphi$, rather than a cell-centred difference. This avoids the hourglass modes (patterns such as $(-1)^{i+j+k}$ that the 27-point Laplacian cannot see).
+- **AMR:** the two outer boundary layers of a refined patch keep their interpolated values, as in the FD scheme, and the force there uses the interpolated 5-point gradient. Telescoping is exact within each level but not across refinement boundaries.
+- The same changes apply on all multigrid levels.
+
+### Schemes and how to select them (`&EXTRADOF_PARAMS`)
+
+The paper compares four schemes. **All FV switches are off by default, so a namelist without them runs FD.**
+
+| Scheme (paper) | Description | Namelist |
+|---|---|---|
+| **FD** | Standard 7-point FD on all levels | *(default)* |
+| **FV** | 27-point FV on all levels, $\omega = 0.5$ | `fv_vainshtein=.true.` |
+| **Hybrid** | 27-point FV ($\omega = 0.5$) on the domain grid only, FD on refinements | `fv_vainshtein=.true.`, `fv_hybrid=.true.` |
+| **FV7** ⭐ | 7-point Laplacian for the linear term, 27-point FV $O_c$ for the non-linear term: $(\nabla_h^2\varphi)_c + \gamma O_c = s_c$ (both telescope); $\omega = 1$, new convergence criterion on all levels | `fv_vainshtein=.true.`, `fv_lin7=.true.`, `fv_omega=1.0d0`, `mg_stop_all_levels=.true.` |
+
+**FV7 is the recommended scheme.** In the paper's $1024^3$-particle nDGP tests ($L_{\rm box} = 1024\,h^{-1}{\rm Mpc}$, $\Omega_{\rm rc}=0.25$), FV, Hybrid and FV7 all remove the FD large-scale deficit at every redshift. Hybrid still deviates from FV/FV7 at $k \gtrsim 0.1\,h\,{\rm Mpc}^{-1}$, so the FV discretisation is needed on refinements too. FV7 was also the fastest: $z = 1 \to 0$ took 57.9 h, against 86.9 h for FD with the old convergence criterion (560 CPUs; $\sim$50% faster).
+
+Recommended FV7 namelist block:
+
+```fortran
+&EXTRADOF_PARAMS
+...
+fv_vainshtein=.true.
+fv_lin7=.true.
+fv_omega=1.0d0           ! NB: the code default is 0.5 (for FV/Hybrid); FV7 uses full relaxation
+mg_stop_all_levels=.true.
+/
+```
+
+All switches:
+
+| Switch | Default | Effect |
+|---|---|---|
+| `fv_vainshtein` | `.false.` | Use the FV discretisation for the Vainshtein equation |
+| `fv_omega` | `0.5d0` | Under-relaxation $\omega$ of the FV Gauss–Seidel update (`1.0` = none) |
+| `fv_hybrid` | `.false.` | FV only on the domain grid (`levelmin` and its coarse multigrid levels); FD on refinements |
+| `fv_lin7` | `.false.` | FV7: 7-point Laplacian for the linear term, 27-point FV $O_c$ (both telescope); Gauss–Seidel divisor back to $-6$ |
+| `mg_stop_all_levels` | `.false.` | Use the new convergence criterion (below) on refinement levels as well |
+| `fv_stop_filter` | `.false.` | *Test option, not used in the paper:* domain-level convergence test on the $[1,2,1]^3$-filtered residual and truncation error (removes hourglass modes from the test) |
+| `fv_min_vcycles` | `0` | *Test option, not used in the paper:* minimum number of domain-level V-cycles before the convergence test can exit |
+
+### Convergence criterion (applies to every model)
+
+The paper replaces the multigrid convergence criterion. The run is converged when the RMS residual is $\epsilon_r < 0.02\,\tau$ ($\tau$ = truncation error), or when $\epsilon_r$ changes by less than 2% from the previous V-cycle (`MAXITER = 50` cap kept). The old criterion was $\epsilon_r < 10^{-9}$ on the domain grid and $\epsilon_r < 10^{-8}$ on refinements, and it was unnecessarily stringent.
+
+In this version of the code:
+
+- On the **domain grid (`levelmin`)** the new criterion is **always used, for every model** (FD included, whatever the FV switches).
+- On **refinement levels** the new criterion is used only with `mg_stop_all_levels=.true.`; otherwise the old one is kept.
+- The old domain-grid criterion is no longer available. Earlier runs, including the paper's "old criterion" runs (Table 1), are therefore not reproduced bit-for-bit, even with all FV switches off.
+
+### Files
+
+| File | Role |
+|---|---|
+| `poisson/fv_ma_extradof.f90` | New module: `fv_ma_cell` (27-point $S_c$ and $\Pi_c$), `fv_vertex_avg_grad` (vertex-averaged fifth force), `fv7_target` (closed-form root for FV7) |
+| `poisson/multigrid_fine_{fine,coarse}_extradof.f90` | FV residual and Gauss–Seidel update on the fine and coarse multigrid levels |
+| `poisson/multigrid_fine_commons_extradof.f90` | Convergence criteria |
+| `poisson/sf_grad_fine_extradof.f90` | Vertex-averaged gradient for the fifth force |
+| `poisson/extradof_parameters.f90`, `amr/read_params.f90` | New switches, read from `&EXTRADOF_PARAMS` |
+| `bin_fv/Makefile` | Copy of `bin/Makefile` for a separate FV build directory (its build products are git-ignored) |
+| `tests_fv/` | Unit test of `fv_vertex_avg_grad` against the average of the 8 vertex gradients (`drv_grad.f90` driver, `stub.f90`, `check_grad.py`) |
+
 ## Repository layout
 
 ```
@@ -258,6 +353,8 @@ pm/         — particle-mesh: applies the fifth force to particles
 hydro/ mhd/ rt/ aton/ pario/ patch/  — standard RAMSES physics modules (unmodified)
 namelist/   — example run configurations (.nml)
 bin/        — Makefile and build output (ramses3d)
+bin_fv/     — Makefile for a separate build of the FV solver (same as bin/Makefile)
+tests_fv/   — unit test for the FV gradient
 ramses_to_gadget/ — output format converter
 utils/      — post-processing tools (maps, profiles, halo-finding, plotting)
 ```
@@ -272,6 +369,7 @@ Files specific to the EFT/Galileon extension:
 | `poisson/extradof_parameters.f90` | User-facing model parameters `param_bg_1..5`, `param_pt_1..5` (meaning depends on active model — see table below) |
 | `poisson/extradof_commons.f90` | Shared scalar-field arrays (`sf`, `sf_grad`, `sf_lp`) and the background-function mailboxes |
 | `poisson/multigrid_fine_*_extradof.f90`, `poisson/force_fine.f90` | Non-linear multigrid relaxation and fifth-force assembly (inherited from ECOSMOG-V) |
+| `poisson/fv_ma_extradof.f90` | Optional finite-volume operators — see [Finite-volume Vainshtein solver (FV7)](#finite-volume-vainshtein-solver-fv7) |
 | `pm/move_fine.f90`, `pm/synchro_fine.f90` | Apply the fifth force to particles via `func_alpha * sf_grad` (screened) or `func_Geff` (linearised/QCDM) |
 
 Model selection is controlled by logical flags in `amr/amr_parameters.f90`:
@@ -369,6 +467,15 @@ Simulation parameters used for this test (matching `namelist/cosmo.nml`):
 - **Background functions assumed weakly non-linear.** The derivation assumes $K$, $G_3$, $G_4$ can be evaluated at their background values (e.g. $G_{3\phi}(\phi) \approx G_{3\phi}(\bar\phi)$), valid when $|\delta\phi| \ll |\bar\phi|$. Highly non-linear forms of $G_3(\phi)$ can violate this.
 - Repository housekeeping: a stray empty `test_gccg.f90` sits at the repo root (the real logic is in `amr/mg_background.f90`/`amr/newton_solver.f90` — check whether `amr/test_gccg.f90` is the current version before relying on either); `background.txt`, `background1.txt`, `BackgroundQCDM.txt` checked into the root are diagnostic *outputs* from previous runs, not inputs.
 
+## Changelog
+
+**December 2026 — finite-volume Vainshtein solver (Woodcock, Bose & Li 2026)**
+
+- Flux-conserving FV discretisation of the master Vainshtein equation (`fv_vainshtein`) with vertex-averaged fifth force and AMR support; variants Hybrid (`fv_hybrid`) and **FV7** (`fv_lin7`, recommended)
+- Under-relaxation `fv_omega` (default 0.5), `mg_stop_all_levels`, test options `fv_stop_filter`, `fv_min_vcycles`; all FV switches off by default
+- **New multigrid convergence criterion** ($\epsilon_r < 0.02\,\tau$ or < 2% change per V-cycle), always on for the domain grid, for all models
+- See [Finite-volume Vainshtein solver (FV7)](#finite-volume-vainshtein-solver-fv7)
+
 ## Citation
 
 ```bibtex
@@ -376,6 +483,16 @@ Simulation parameters used for this test (matching `namelist/cosmo.nml`):
   title   = {EFT-Ramses: Effective Field Theory of Dark Energy},
   author  = {Woodcock, N. O. and Bose, S. and Li, B. and Gao, Y.},
   journal = {Monthly Notices of the Royal Astronomical Society},
+  year    = {2026}
+}
+```
+
+If you use the finite-volume solver (FV, Hybrid or FV7), please also cite:
+
+```bibtex
+@article{woodcock2026fv,
+  title   = {A finite-volume discretisation scheme for Vainshtein modified gravity simulations},
+  author  = {Woodcock, N. O. and Bose, S. and Li, B.},
   year    = {2026}
 }
 ```
