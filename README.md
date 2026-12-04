@@ -268,13 +268,13 @@ is a total divergence in the continuum. Its integral over a periodic box vanishe
 **The fix.** In the flux-conserving finite-volume (**FV**) scheme, the gradient of $\varphi$ is evaluated at cell vertices. Both the discrete Laplacian $S_c$ and the discrete non-linear operator $O_c$ are then sums of bilinear face fluxes, which telescope across shared faces, so $\sum_c S_c = \sum_c O_c = 0$ exactly on a periodic mesh. The discrete equation keeps the operator-splitting form used by ECOSMOG:
 
 $$
-S_c + \gamma\,O_c = s_c, \qquad O_c = \tfrac{2}{3}S_c^2 - \Pi_c, \qquad \Pi_c = {\rm tr}(\bar H^2) - \frac{h^2}{6}\left(X_1+X_2+X_3-3U^2\right),
+S_c + \gamma O_c = s_c, \qquad O_c = \tfrac{2}{3}S_c^2 - \Pi_c, \qquad \Pi_c = {\rm tr}(\bar H^2) - \frac{h^2}{6}\left(X_1+X_2+X_3-3U^2\right),
 $$
 
-with $\gamma = R_c^2/(3\beta a^4)$, $s = \Omega_m a\,\delta/\beta$, and all differences taken on the 27-point ($3^3$) stencil with $[1,2,1]/4$ transverse averages. The cell update is
+with $\gamma = r_c^2/(3\beta a^4)$, $s = \Omega_m a \delta/\beta$, and all differences taken on the 27-point ($3^3$) stencil with $[1,2,1]/4$ transverse averages. The cell update is
 
 $$
-\varphi_c \leftarrow \varphi_c + \omega\,\frac{2h^2}{3}\left[(\nabla_h\!\cdot\!\nabla_h\varphi)_c - S_c^*\right],
+\varphi_c \leftarrow \varphi_c + \omega \frac{2h^2}{3}\left[(\nabla_h \cdot \nabla_h \varphi)_c - S_c^*\right],
 $$
 
 where $S_c^*$ is the physical root of the quadratic and $\omega$ is an under-relaxation parameter. The 27-point central weight is $-3/(2h^2)$, four times smaller than the 7-point $-6/h^2$, so plain Gauss–Seidel can overshoot; the pure FV scheme therefore uses $\omega = 0.5$.
