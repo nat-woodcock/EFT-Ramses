@@ -52,7 +52,7 @@ The code natively covers:
 
 ## Why this code exists
 
-Late-time cosmic acceleration is well fit by $\Lambda$CDM, but $\Lambda$ remains theoretically uncomfortable, and recent DESI results show a mild ($2.5\sigma-3.9\sigma$) preference for dynamical dark energy over a true constant. This has motivated a wide range of alternative MG and DE models.
+Late-time cosmic acceleration is well fit by $\Lambda\mathrm{CDM}$, but $\Lambda$ remains theoretically uncomfortable, and recent DESI results show a mild ($2.5\sigma-3.9\sigma$) preference for dynamical dark energy over a true constant. This has motivated a wide range of alternative MG and DE models.
 
 The trouble is that **DE and MG are degenerate at the level of background expansion** — both can reproduce an identical $H(a)$. The only way to break this degeneracy is to probe the **non-linear growth of structure**, where MG models leave a distinct fingerprint (a scale-dependent fifth force) that pure background-altering DE does not. Linear Einstein-Boltzmann solvers (`eft-camb`, `hi-class`) handle the EFT of Dark Energy (EFTofDE) well on linear scales, but Stage-IV surveys (DESI, Euclid, LSST) demand precise non-linear predictions, which requires N-body simulation.
 
@@ -106,7 +106,7 @@ $$
 c(t) = \dot\phi^2 G_{3X}(3H\dot\phi - \ddot\phi) + \dot\phi^2 G_{3\phi} - K_X\dot\phi^2, \qquad \bar{M}_1^3(t) = -2\dot\phi^3 G_{3X}.
 $$
 
-A key strength of this framework is that it **decouples the background expansion history from the evolution of perturbations** — the background can mimic $\Lambda$CDM or any dynamical DE model, while deviations from GR enter only through the time-dependent perturbation coefficients.
+A key strength of this framework is that it **decouples the background expansion history from the evolution of perturbations** — the background can mimic $\Lambda\mathrm{CDM}$ or any dynamical DE model, while deviations from GR enter only through the time-dependent perturbation coefficients.
 
 ### The α-basis
 
@@ -198,14 +198,14 @@ Because the model-specific physics is entirely isolated into three scalar functi
 The Dvali–Gabadadze–Porrati (DGP) braneworld model embeds a 4D brane in an infinite 5D Minkowski bulk. Gravity behaves as standard GR on small scales but "leaks" into the bulk beyond a crossover scale $r_c \simeq M_{\rm Pl}^2/2M_5^3$. In the decoupling limit, the brane-bending mode is an effective Galileon scalar field. The self-accelerating branch (negative sign in the effective Lagrangian) drives late-time acceleration *without* a cosmological constant, at the cost of ghost instabilities:
 
 $$
-\beta = 1 - \sqrt{\Omega_{\rm rc}}\,E\left(1 + \frac{E'}{3E}\right), \qquad \alpha = \frac{1}{2}, \qquad R_c^2 = \frac{1}{4\Omega_{\rm rc}},
+\beta = 1 - \frac{E}{\sqrt{\Omega_{\rm rc}}}\left(1 + \frac{E'}{3E}\right), \qquad \alpha = \frac{1}{2}, \qquad R_c^2 = \frac{1}{4\Omega_{\rm rc}},
 $$
 
 with background expansion history $E = \sqrt{\Omega_m a^{-3} + \Omega_{\rm rc}} + \sqrt{\Omega_{\rm rc}}$, where $E \equiv H/H_0$, $' \equiv d/d\ln a$, and $\Omega_{\rm rc} \equiv 1/(4H_0^2 r_c^2)$.
 
 ### Normal-branch DGP (nDGP)
 
-The positive-sign branch of the same theory. It does **not** self-accelerate, so late-time acceleration must be sourced separately — either by a smooth dark energy component (`ΛCDM-Q`, matching $\Lambda$CDM's background exactly) or by an explicit cosmological constant alongside the scalar field (parameterised by a *scalar fraction* $f_\phi \equiv \Omega_\phi / (\Omega_\Lambda + \Omega_\phi)$). Same $\alpha = 1/2$, $R_c^2 = 1/4\Omega_{\rm rc}$ as sDGP, but with $\beta$ and $E(a)$ adjusted for the chosen background.
+The positive-sign branch of the same theory. It does **not** self-accelerate, so late-time acceleration must be sourced separately — either by a smooth dark energy component (`ΛCDM-Q`, matching $\Lambda\mathrm{CDM}$'s background exactly) or by an explicit cosmological constant alongside the scalar field (parameterised by a *scalar fraction* $f_\phi \equiv \Omega_\phi / (\Omega_\Lambda + \Omega_\phi)$). Same $\alpha = 1/2$, $R_c^2 = 1/(4\Omega_{\rm rc})$ as sDGP, but with $\beta$ and $E(a)$ adjusted for the chosen background.
 
 ### Cubic vector/scalar Galileon (cvG / csG)
 
@@ -263,7 +263,7 @@ $$
 O_{\rm NL} \equiv (\nabla^2\varphi)^2 - \nabla_i\nabla_j\varphi\,\nabla_i\nabla_j\varphi ,
 $$
 
-is a total divergence in the continuum. Its integral over a periodic box vanishes, and its Fourier transform is suppressed as $O(k^2)$ when $k \to 0$. The standard cell-centred finite-difference (**FD**) discretisation (7-point Laplacian plus point-wise second differences) does not keep this property: the sum of the discrete $O_{\rm NL}$ over the box is not zero. This leaks small-scale non-linear power into the $k\to0$ mode and renormalises $G_{\rm eff}$ on large scales. The result is a $k$-independent deficit of the matter power spectrum below linear theory on the largest scales ($k \lesssim 0.05$–$0.15\,h\,{\rm Mpc}^{-1}$). The deficit grows with time and with resolution (in nDGP: $\sim0.2\%$ at $z=2$, growing to $z=0$).
+is a total divergence in the continuum. Its integral over a periodic box vanishes, and its Fourier transform is suppressed as $O(k^2)$ when $k \to 0$. The standard cell-centred finite-difference (**FD**) discretisation (7-point Laplacian plus point-wise second differences) does not keep this property: the sum of the discrete $O_{\rm NL}$ over the box is not zero. This leaks small-scale non-linear power into the $k\to0$ mode and renormalises $G_{\rm eff}$ on large scales. The result is a $k$-independent deficit of the matter power spectrum below linear theory on the largest scales ($k \lesssim 0.05$–$0.15\,h\,{\rm Mpc}^{-1}$). The deficit grows with time and with resolution (in nDGP: $\sim 0.2\%$ at $z=2$, growing to $\sim 0.8\%$ at $z=0$).
 
 **The fix.** In the flux-conserving finite-volume (**FV**) scheme, the gradient of $\varphi$ is evaluated at cell vertices. Both the discrete Laplacian $S_c$ and the discrete non-linear operator $O_c$ are then sums of bilinear face fluxes, which telescope across shared faces, so $\sum_c S_c = \sum_c O_c = 0$ exactly on a periodic mesh. The discrete equation keeps the operator-splitting form used by ECOSMOG:
 
@@ -271,7 +271,7 @@ $$
 S_c + \gamma\,O_c = s_c, \qquad O_c = \tfrac{2}{3}S_c^2 - \Pi_c, \qquad \Pi_c = {\rm tr}(\bar H^2) - \frac{h^2}{6}\left(X_1+X_2+X_3-3U^2\right),
 $$
 
-with $\gamma = r_c^2/(3\beta a^4)$, $s = \Omega_m a\,\delta/\beta$, and all differences taken on the 27-point ($3^3$) stencil with $[1,2,1]/4$ transverse averages. The cell update is
+with $\gamma = R_c^2/(3\beta a^4)$, $s = \Omega_m a\,\delta/\beta$, and all differences taken on the 27-point ($3^3$) stencil with $[1,2,1]/4$ transverse averages. The cell update is
 
 $$
 \varphi_c \leftarrow \varphi_c + \omega\,\frac{2h^2}{3}\left[(\nabla_h\!\cdot\!\nabla_h\varphi)_c - S_c^*\right],
@@ -296,7 +296,7 @@ The paper compares four schemes. **All FV switches are off by default, so a name
 | **Hybrid** | 27-point FV ($\omega = 0.5$) on the domain grid only, FD on refinements | `fv_vainshtein=.true.`, `fv_hybrid=.true.` |
 | **FV7** ⭐ | 7-point Laplacian for the linear term, 27-point FV $O_c$ for the non-linear term: $(\nabla_h^2\varphi)_c + \gamma O_c = s_c$ (both telescope); $\omega = 1$, new convergence criterion on all levels | `fv_vainshtein=.true.`, `fv_lin7=.true.`, `fv_omega=1.0d0`, `mg_stop_all_levels=.true.` |
 
-**FV7 is the recommended scheme.** In the paper's $1024^3$-particle nDGP tests ($L_{\rm box} = 1024\,h^{-1}{\rm Mpc}$, $\Omega_{\rm rc}=0.25$), FV, Hybrid and FV7 all remove the FD large-scale deficit at every redshift. Hybrid still deviates from FV/FV7 at $k \gtrsim 0.1\,h\,{\rm Mpc}^{-1}$, so the FV discretisation is needed on refinements too. FV7 was also the fastest: $z = 1 \to 0$ took 57.9 h, against 86.9 h for FD with the old convergence criterion (560 CPUs; $\sim$50% faster).
+**FV7 is the recommended scheme.** In the paper's $1024^3$-particle nDGP tests ($L_{\rm box} = 1024\,h^{-1}{\rm Mpc}$, $\Omega_{\rm rc}=0.25$), FV, Hybrid and FV7 all remove the FD large-scale deficit at every redshift. Hybrid still deviates from FV/FV7 at $k \gtrsim 0.1\,h\,{\rm Mpc}^{-1}$, so the FV discretisation is needed on refinements too. FV7 was also the fastest: $z = 1 \to 0$ took 57.9 h, against 86.9 h for FD with the old convergence criterion (560 CPUs; $\sim 50\%$ faster).
 
 Recommended FV7 namelist block:
 
@@ -382,11 +382,11 @@ logical :: extradof4 = .false.  ! enable transverse (vector) mode, cvG only
 logical :: nDGP = .false.,  sDGP = .false.,  cvG = .false.,  EFT = .false.,  GCCG = .false.
 ```
 
-Exactly one of `sDGP`, `nDGP`, `cvG`, `EFT` should be `.true.` at a time (or none, for $\Lambda$CDM); `GCCG` is a sub-switch inside `EFT`.
+Exactly one of `sDGP`, `nDGP`, `cvG`, `EFT` should be `.true.` at a time (or none, for $\Lambda\mathrm{CDM}$); `GCCG` is a sub-switch inside `EFT`.
 
 | Flag | Model | `param_bg_*` | `param_pt_*` |
 |---|---|---|---|
-| *(none)* | $\Lambda$CDM | — | — |
+| *(none)* | $\Lambda\mathrm{CDM}$ | — | — |
 | `sDGP=.true.` | Self-accelerating DGP | — | $\Omega_{\rm rc}$ |
 | `nDGP=.true.` | Normal-branch DGP | $f_\phi$ | $\Omega_{\rm rc}$ |
 | `cvG=.true.` | cvG (csG as $\tilde\beta_3\to0$) | $f_\phi$ | $\tilde\beta_3$ |
@@ -395,13 +395,13 @@ Exactly one of `sDGP`, `nDGP`, `cvG`, `EFT` should be `.true.` at a time (or non
 
 | `extradof` | `extradof2` | `extradof3` | `extradof4` | Behaviour |
 |---|---|---|---|---|
-| F | F | F | F | $\Lambda$CDM (no scalar field) |
+| F | F | F | F | $\Lambda\mathrm{CDM}$ (no scalar field) |
 | F | T | F | F | QCDM — modified background only, no fifth force |
 | F | T | T | F | Linearised (unscreened) fifth force |
 | T | T | F | F | Full non-linear solve with Vainshtein screening |
 | T | T | F | T | Full solve including cvG vector (transverse) mode |
 
-(`extradof` and `extradof3` are mutually exclusive — screened and unscreened forces can't both be active.) See the root [`README`](README) for ECOSMOG's original maintainer notes on these flags and the TSC/interpolation options below.
+(`extradof` and `extradof3` are mutually exclusive — screened and unscreened forces can't both be active.)
 
 ## Building
 
@@ -463,9 +463,8 @@ Simulation parameters used for this test (matching `namelist/cosmo.nml`):
 
 ## Known limitations
 
-- **No dark energy clustering.** The entire framework operates under the quasi-static approximation, which drops all time derivatives of the scalar field perturbation. This implicitly assumes the EFT parameter $M_2^4(t) \approx 0$, i.e. the scalar field sound speed $c_s \sim c$. Models where $c_s \ll c$ — allowing the dark energy fluid itself to cluster inside dark matter halos — cannot currently be simulated; the QSA breaks down entirely in that regime. Supporting this would require implementing the full time-dependent field equations, including $\alpha_{\rm K}$/$M_2^4$.
+- **No dark energy clustering.** The entire framework operates under the quasi-static approximation, which drops all time derivatives of the scalar field perturbation. This implicitly assumes the EFT parameter $M_2^4(t) \approx 0$, i.e. the scalar field sound speed $c_s \sim c$. Models where $c_s \ll c$ — allowing the dark energy fluid itself to cluster inside dark matter haloes — cannot currently be simulated; the QSA breaks down entirely in that regime. Supporting this would require implementing the full time-dependent field equations, including $\alpha_{\rm K}$/$M_2^4$.
 - **Background functions assumed weakly non-linear.** The derivation assumes $K$, $G_3$, $G_4$ can be evaluated at their background values (e.g. $G_{3\phi}(\phi) \approx G_{3\phi}(\bar\phi)$), valid when $|\delta\phi| \ll |\bar\phi|$. Highly non-linear forms of $G_3(\phi)$ can violate this.
-- Repository housekeeping: a stray empty `test_gccg.f90` sits at the repo root (the real logic is in `amr/mg_background.f90`/`amr/newton_solver.f90` — check whether `amr/test_gccg.f90` is the current version before relying on either); `background.txt`, `background1.txt`, `BackgroundQCDM.txt` checked into the root are diagnostic *outputs* from previous runs, not inputs.
 
 ## Changelog
 
@@ -497,4 +496,4 @@ If you use the finite-volume solver (FV, Hybrid or FV7), please also cite:
 }
 ```
 
-Please also cite ECOSMOG (Li, Zhao, Teyssier & Koyama 2012, JCAP) and RAMSES (Teyssier 2002, A&A), per the terms in the root [`README`](README).
+Please also cite ECOSMOG (Li, Zhao, Teyssier & Koyama 2012, JCAP) and RAMSES (Teyssier 2002, A&A).
